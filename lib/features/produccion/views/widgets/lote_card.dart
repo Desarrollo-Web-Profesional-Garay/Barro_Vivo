@@ -28,6 +28,21 @@ class LoteCard extends StatelessWidget {
 
   final LoteProduccion lote;
 
+  static final RegExp _folioPedidoRegex = RegExp(
+    r'BV-\d{4,}',
+    caseSensitive: false,
+  );
+
+  String? get _folioPedidoVinculado {
+    final m1 = _folioPedidoRegex.firstMatch(lote.codigo);
+    if (m1 != null) return m1.group(0)!.toUpperCase();
+    if (lote.descripcion != null) {
+      final m2 = _folioPedidoRegex.firstMatch(lote.descripcion!);
+      if (m2 != null) return m2.group(0)!.toUpperCase();
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -35,6 +50,7 @@ class LoteCard extends StatelessWidget {
     final etapa = lote.etapaActual;
     final puedeAvanzar = lote.puedeAvanzar;
     final proximaEtapa = lote.siguienteEtapa;
+    final folioVinculado = _folioPedidoVinculado;
 
     return Card(
       elevation: 0,
@@ -74,6 +90,38 @@ class LoteCard extends StatelessWidget {
                         'Iniciado el ${_formatearFecha(lote.fechaCreacion)}',
                         style: textTheme.bodySmall?.copyWith(color: Colors.black54),
                       ),
+                      if (folioVinculado != null) ...[
+                        const SizedBox(height: 5),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.terracotta.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.receipt_long_rounded,
+                                size: 13,
+                                color: AppColors.terracotta,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Pedido $folioVinculado',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.terracotta,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
