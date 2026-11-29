@@ -313,7 +313,7 @@ class _MetricaChip extends StatelessWidget {
                   Text(
                     valor,
                     style: TextStyle(
-                      fontSize: 16,
+                      fontSize: 17,
                       fontWeight: FontWeight.bold,
                       color: color,
                     ),
@@ -321,9 +321,9 @@ class _MetricaChip extends StatelessWidget {
                   Text(
                     titulo,
                     style: TextStyle(
-                      fontSize: 10,
-                      color: Colors.grey.shade600,
-                      fontWeight: FontWeight.w500,
+                      fontSize: 12,
+                      color: Colors.grey.shade700,
+                      fontWeight: FontWeight.w600,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

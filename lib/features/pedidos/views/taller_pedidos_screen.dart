@@ -25,9 +25,7 @@ class _TallerPedidosScreenState extends State<TallerPedidosScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final pedidosVM = context.read<PedidosViewModel>();
-      if (pedidosVM.status == PedidosStatus.initial) {
-        pedidosVM.cargarPedidos();
-      }
+      pedidosVM.cargarPedidos(silencioso: pedidosVM.isLoaded);
     });
   }
 

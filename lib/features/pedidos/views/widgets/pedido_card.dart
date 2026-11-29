@@ -121,6 +121,15 @@ class PedidoCard extends StatelessWidget {
                         'Entrega: ${pedido.direccionEntrega}',
                         style: textTheme.labelSmall?.copyWith(color: Colors.black54),
                       ),
+                    if (pedido.notasCliente != null &&
+                        pedido.notasCliente!.isNotEmpty)
+                      Text(
+                        'Notas: ${pedido.notasCliente}',
+                        style: textTheme.labelSmall?.copyWith(
+                          color: AppColors.terracotta,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                   ],
                 ),
               ),

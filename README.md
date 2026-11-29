@@ -155,11 +155,11 @@ lib/
 │   │   ├── repositories/              # FinanzasRepository (calculos y datos semilla)
 │   │   ├── viewmodels/                # FinanzasViewModel (filtros, simulador de precios)
 │   │   └── views/                     # PanelFinancieroScreen y graficas de desglose
-│   ├── catalogo/                      # Catalogo Comercial y Carrito del Cliente (HU-08)
+│   ├── catalogo/                      # Catalogo Comercial, Stock Taller y Carrito (HU-08)
 │   │   ├── models/                    # PiezaCatalogo, ItemCarrito, ResumenCarrito
-│   │   ├── repositories/              # CatalogoRepository (regla de piezas terminadas con stock)
-│   │   ├── viewmodels/                # CatalogoViewModel (filtros, control de stock y totales)
-│   │   └── views/                     # CarritoScreen y tarjetas comerciales
+│   │   ├── repositories/              # CatalogoRepository y CarritoStorageRepository (por usuario)
+│   │   ├── viewmodels/                # CatalogoViewModel (persistencia, stock vivo y totales)
+│   │   └── views/                     # CarritoScreen, TallerCatalogoStockScreen y tarjetas
 │   └── pedidos/                       # Confirmacion de Pedidos y Estados (HU-09)
 │       ├── models/                    # Pedido, EstadoPedido, ItemPedido, HistorialEstadoPedido
 │       ├── repositories/              # PedidosRepository (folios BV-XXXX y transiciones)
@@ -193,6 +193,7 @@ Las dependencias estan fijadas con restricciones semanticas en `pubspec.yaml`:
 | `supabase_flutter` | `^2.9.1` | SDK oficial de Supabase para autenticacion PKCE y conexion PostgreSQL. |
 | `cupertino_icons` | `^1.0.8` | Iconografia complementaria para interfaces iOS. |
 | `image_picker` | `^1.2.4` | Captura de evidencia fotografica con la camara o seleccion desde la galeria (HU-06). |
+| `shared_preferences` | `^2.3.0` | Persistencia local del carrito de compras aislada por usuario autenticado. |
 | `flutter_lints` (dev) | `^5.0.0` | Reglas recomendadas de estilo, calidad y buenas practicas de Dart. |
 | `flutter_test` (dev) | SDK Flutter | Framework oficial de pruebas unitarias y de widgets. |
 

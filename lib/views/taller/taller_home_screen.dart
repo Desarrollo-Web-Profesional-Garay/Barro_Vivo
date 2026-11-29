@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../features/catalogo/viewmodels/catalogo_viewmodel.dart';
 import '../../features/inventario/viewmodels/inventario_viewmodel.dart';
 import '../../features/produccion/viewmodels/produccion_viewmodel.dart';
 import '../../features/mermas/viewmodels/mermas_viewmodel.dart';
@@ -28,34 +29,47 @@ class TallerHomeScreen extends StatefulWidget {
 }
 
 class _TallerHomeScreenState extends State<TallerHomeScreen> {
+  Future<void> _sincronizarModulos({bool forzar = false}) async {
+    if (!mounted) return;
+    final invVM = context.read<InventarioViewModel>();
+    if (forzar || invVM.status == InventarioStatus.initial) {
+      invVM.cargarInsumos();
+    }
+
+    final prodVM = context.read<ProduccionViewModel>();
+    if (forzar || prodVM.status == ProduccionStatus.initial) {
+      prodVM.cargarLotes();
+    }
+
+    final mermasVM = context.read<MermasViewModel>();
+    if (forzar || mermasVM.status == MermasStatus.initial) {
+      mermasVM.cargarMermas();
+    }
+
+    final finVM = context.read<FinanzasViewModel>();
+    if (forzar || finVM.status == FinanzasStatus.initial) {
+      finVM.cargarDatos();
+    }
+
+    final catVM = context.read<CatalogoViewModel>();
+    catVM.cargarCatalogo(silencioso: !forzar && catVM.isLoaded);
+
+    final pedVM = context.read<PedidosViewModel>();
+    pedVM.cargarPedidos(silencioso: !forzar && pedVM.isLoaded);
+  }
+
+  Future<void> _abrirRutaYSincronizar(String ruta) async {
+    await context.push(ruta);
+    if (mounted) {
+      await _sincronizarModulos();
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final invVM = context.read<InventarioViewModel>();
-      if (invVM.status == InventarioStatus.initial) {
-        invVM.cargarInsumos();
-      }
-
-      final prodVM = context.read<ProduccionViewModel>();
-      if (prodVM.status == ProduccionStatus.initial) {
-        prodVM.cargarLotes();
-      }
-
-      final mermasVM = context.read<MermasViewModel>();
-      if (mermasVM.status == MermasStatus.initial) {
-        mermasVM.cargarMermas();
-      }
-
-      final finVM = context.read<FinanzasViewModel>();
-      if (finVM.status == FinanzasStatus.initial) {
-        finVM.cargarDatos();
-      }
-
-      final pedVM = context.read<PedidosViewModel>();
-      if (pedVM.status == PedidosStatus.initial) {
-        pedVM.cargarPedidos();
-      }
+      _sincronizarModulos();
     });
   }
 
@@ -66,6 +80,7 @@ class _TallerHomeScreenState extends State<TallerHomeScreen> {
     final produccionVM = context.watch<ProduccionViewModel>();
     final mermasVM = context.watch<MermasViewModel>();
     final finanzasVM = context.watch<FinanzasViewModel>();
+    final catalogoVM = context.watch<CatalogoViewModel>();
     final pedidosVM = context.watch<PedidosViewModel>();
     final textTheme = Theme.of(context).textTheme;
 
@@ -82,7 +97,14 @@ class _TallerHomeScreenState extends State<TallerHomeScreen> {
         title: const Text('Barro Vivo – Taller'),
         actions: [
           IconButton(
+            tooltip: 'Sincronizar todo',
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            icon: const Icon(Icons.refresh_rounded),
+            onPressed: () => _sincronizarModulos(forzar: true),
+          ),
+          IconButton(
             tooltip: 'Cerrar sesión',
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             icon: const Icon(Icons.logout_rounded),
             onPressed: () async {
               await context.read<AuthViewModel>().signOut();
@@ -91,8 +113,11 @@ class _TallerHomeScreenState extends State<TallerHomeScreen> {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+      body: RefreshIndicator(
+        onRefresh: () => _sincronizarModulos(forzar: true),
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -151,7 +176,7 @@ class _TallerHomeScreenState extends State<TallerHomeScreen> {
               color: Colors.white,
               child: InkWell(
                 borderRadius: BorderRadius.circular(20),
-                onTap: () => context.push(AppRoutes.inventario),
+                onTap: () => _abrirRutaYSincronizar(AppRoutes.inventario),
                 child: Padding(
                   padding: const EdgeInsets.all(20),
                   child: Column(
@@ -275,7 +300,7 @@ class _TallerHomeScreenState extends State<TallerHomeScreen> {
               color: Colors.white,
               child: InkWell(
                 borderRadius: BorderRadius.circular(20),
-                onTap: () => context.push(AppRoutes.lotes),
+                onTap: () => _abrirRutaYSincronizar(AppRoutes.lotes),
                 child: Padding(
                   padding: const EdgeInsets.all(20),
                   child: Column(
@@ -323,7 +348,7 @@ class _TallerHomeScreenState extends State<TallerHomeScreen> {
                                         '5 ETAPAS',
                                         style: TextStyle(
                                           color: Colors.white,
-                                          fontSize: 9,
+                                          fontSize: 11,
                                           fontWeight: FontWeight.bold,
                                         ),
                                       ),
@@ -431,7 +456,7 @@ class _TallerHomeScreenState extends State<TallerHomeScreen> {
               color: Colors.white,
               child: InkWell(
                 borderRadius: BorderRadius.circular(20),
-                onTap: () => context.push(AppRoutes.mermas),
+                onTap: () => _abrirRutaYSincronizar(AppRoutes.mermas),
                 child: Padding(
                   padding: const EdgeInsets.all(20),
                   child: Column(
@@ -479,7 +504,7 @@ class _TallerHomeScreenState extends State<TallerHomeScreen> {
                                         'EVIDENCIA FOTO',
                                         style: TextStyle(
                                           color: Colors.white,
-                                          fontSize: 9,
+                                          fontSize: 11,
                                           fontWeight: FontWeight.bold,
                                         ),
                                       ),
@@ -578,7 +603,7 @@ class _TallerHomeScreenState extends State<TallerHomeScreen> {
               color: Colors.white,
               child: InkWell(
                 borderRadius: BorderRadius.circular(20),
-                onTap: () => context.push(AppRoutes.finanzas),
+                onTap: () => _abrirRutaYSincronizar(AppRoutes.finanzas),
                 child: Padding(
                   padding: const EdgeInsets.all(20),
                   child: Column(
@@ -626,7 +651,7 @@ class _TallerHomeScreenState extends State<TallerHomeScreen> {
                                         'COSTO REAL',
                                         style: TextStyle(
                                           color: Colors.white,
-                                          fontSize: 9,
+                                          fontSize: 11,
                                           fontWeight: FontWeight.bold,
                                         ),
                                       ),
@@ -712,7 +737,138 @@ class _TallerHomeScreenState extends State<TallerHomeScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Tarjeta Destacada 5: Bandeja de Pedidos de Clientes (HU-09)
+            // Tarjeta Destacada 5: Catálogo y Stock de Tienda (HU-08 – Taller)
+            Card(
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+                side: BorderSide(
+                  color: const Color(0xFF2E7D32).withValues(alpha: 0.35),
+                  width: 1.2,
+                ),
+              ),
+              color: Colors.white,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: () => _abrirRutaYSincronizar(AppRoutes.tallerCatalogo),
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF2E7D32).withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: const Icon(
+                              Icons.storefront_rounded,
+                              color: Color(0xFF2E7D32),
+                              size: 28,
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 4,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    Text(
+                                      'Catálogo y Stock de Tienda',
+                                      style: textTheme.titleMedium?.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                        color: const Color(0xFF2E7D32),
+                                      ),
+                                    ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF2E7D32),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: const Text(
+                                        'STOCK VIVO',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Agrega o quita piezas del stock, ajusta precios y publica lotes terminados para clientes.',
+                                  style: textTheme.bodySmall?.copyWith(
+                                    color: Colors.black54,
+                                    height: 1.3,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            size: 16,
+                            color: Colors.black38,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      const Divider(height: 1),
+                      const SizedBox(height: 14),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 8,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF2E7D32).withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              '${catalogoVM.piezasPublicadas.length} en tienda · ${catalogoVM.stockTotalPublicado} pzas',
+                              style: textTheme.labelMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFF2E7D32),
+                              ),
+                            ),
+                          ),
+                          if (catalogoVM.piezasAgotadas.isNotEmpty)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: AppColors.terracotta.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                '${catalogoVM.piezasAgotadas.length} agotadas',
+                                style: textTheme.labelMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.terracotta,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Tarjeta Destacada 6: Bandeja de Pedidos de Clientes (HU-09)
             Card(
               elevation: 0,
               shape: RoundedRectangleBorder(
@@ -725,7 +881,7 @@ class _TallerHomeScreenState extends State<TallerHomeScreen> {
               color: Colors.white,
               child: InkWell(
                 borderRadius: BorderRadius.circular(20),
-                onTap: () => context.push(AppRoutes.tallerPedidos),
+                onTap: () => _abrirRutaYSincronizar(AppRoutes.tallerPedidos),
                 child: Padding(
                   padding: const EdgeInsets.all(20),
                   child: Column(
@@ -773,7 +929,7 @@ class _TallerHomeScreenState extends State<TallerHomeScreen> {
                                         'VENTAS',
                                         style: TextStyle(
                                           color: Colors.white,
-                                          fontSize: 9,
+                                          fontSize: 11,
                                           fontWeight: FontWeight.bold,
                                         ),
                                       ),
@@ -845,6 +1001,7 @@ class _TallerHomeScreenState extends State<TallerHomeScreen> {
               ),
             ),
           ],
+        ),
         ),
       ),
     );

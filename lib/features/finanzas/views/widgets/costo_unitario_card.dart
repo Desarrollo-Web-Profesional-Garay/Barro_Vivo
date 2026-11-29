@@ -131,7 +131,7 @@ class CostoUnitarioCard extends StatelessWidget {
                         ),
                         Text(
                           '${FinanzasUIHelpers.formatMonedaCorta(analisis.gastoMateriaPrimaTotal)} / ${analisis.piezasUtiles} pzas',
-                          style: textTheme.labelSmall?.copyWith(color: Colors.black45, fontSize: 10),
+                          style: textTheme.labelSmall?.copyWith(color: Colors.black54, fontSize: 11.5),
                         ),
                       ],
                     ),
@@ -181,8 +181,8 @@ class CostoUnitarioCard extends StatelessWidget {
                         Text(
                           '${FinanzasUIHelpers.formatMonedaCorta(analisis.costoMermasTotal)} / ${analisis.piezasUtiles} pzas',
                           style: textTheme.labelSmall?.copyWith(
-                            color: AppColors.terracotta.withValues(alpha: 0.7),
-                            fontSize: 10,
+                            color: AppColors.terracotta.withValues(alpha: 0.8),
+                            fontSize: 11.5,
                           ),
                         ),
                       ],
@@ -233,8 +233,8 @@ class CostoUnitarioCard extends StatelessWidget {
                         Text(
                           'por pieza sana',
                           style: textTheme.labelSmall?.copyWith(
-                            color: AppColors.cobaltBlue.withValues(alpha: 0.8),
-                            fontSize: 10,
+                            color: AppColors.cobaltBlue.withValues(alpha: 0.85),
+                            fontSize: 11.5,
                           ),
                         ),
                       ],
@@ -245,9 +245,11 @@ class CostoUnitarioCard extends StatelessWidget {
             ),
             const SizedBox(height: 16),
 
-            // Trazabilidad de piezas del lote
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            // Trazabilidad de piezas del lote (adaptable a pantallas compactas)
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 12,
+              runSpacing: 6,
               children: [
                 Text(
                   'Piezas iniciales: ${analisis.cantidadPiezasIniciales}',

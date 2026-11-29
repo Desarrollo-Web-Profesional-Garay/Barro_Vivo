@@ -25,18 +25,30 @@ enum PedidosStatus {
 }
 
 /// ViewModel reactivo que coordina confirmación de compras, bandeja de pedidos
-/// del cliente ("Mis pedidos"), bandeja del taller y línea de tiempo de estados.
+/// del cliente ("Mis pedidos"), bandeja del taller y sincronización en tiempo real.
 class PedidosViewModel extends ChangeNotifier {
   PedidosViewModel({
     required PedidosRepository pedidosRepository,
-  }) : _repository = pedidosRepository;
+  }) : _repository = pedidosRepository {
+    _cancelarRealtime = _repository.suscribirCambiosPedidos(() {
+      if (_status == PedidosStatus.loaded) {
+        cargarPedidos(
+          clienteEmail: _modoTallerActivo ? null : _clienteEmailActivo,
+          silencioso: true,
+        );
+      }
+    });
+  }
 
   final PedidosRepository _repository;
+  VoidCallback? _cancelarRealtime;
 
   PedidosStatus _status = PedidosStatus.initial;
   List<Pedido> _pedidos = [];
   Pedido? _ultimoPedidoConfirmado;
   EstadoPedido? _filtroEstado;
+  String? _clienteEmailActivo;
+  bool _modoTallerActivo = false;
   bool _isProcessing = false;
   String? _errorMessage;
 
@@ -72,25 +84,56 @@ class PedidosViewModel extends ChangeNotifier {
   int get totalEntregados =>
       _pedidos.where((p) => p.estadoActual == EstadoPedido.entregado).length;
 
+  // ── Control de Sesión ───────────────────────────────────────────────────────
+
+  /// Limpia la caché de pedidos al cambiar de usuario o cerrar sesión para que
+  /// cada rol (Cliente vs Taller) consulte siempre sus datos frescos.
+  void reiniciarSesion() {
+    _pedidos = [];
+    _ultimoPedidoConfirmado = null;
+    _filtroEstado = null;
+    _clienteEmailActivo = null;
+    _modoTallerActivo = false;
+    _errorMessage = null;
+    _status = PedidosStatus.initial;
+    notifyListeners();
+  }
+
   // ── Casos de Uso ────────────────────────────────────────────────────────────
 
   /// Carga los pedidos del cliente indicado o todos los pedidos para el taller.
-  Future<void> cargarPedidos({String? clienteEmail}) async {
-    _status = PedidosStatus.loading;
-    _errorMessage = null;
-    notifyListeners();
+  Future<void> cargarPedidos({
+    String? clienteEmail,
+    bool silencioso = false,
+  }) async {
+    final emailLimpio =
+        (clienteEmail != null && clienteEmail.trim().isNotEmpty)
+            ? clienteEmail.trim()
+            : null;
+    _clienteEmailActivo = emailLimpio;
+    _modoTallerActivo = emailLimpio == null;
+
+    if (!silencioso) {
+      _status = PedidosStatus.loading;
+      _errorMessage = null;
+      notifyListeners();
+    }
 
     try {
-      final resultado = await _repository.getPedidos(clienteEmail: clienteEmail);
+      final resultado = await _repository.getPedidos(clienteEmail: emailLimpio);
       _pedidos = List.of(resultado);
       _status = PedidosStatus.loaded;
     } on PedidoException catch (e) {
-      _errorMessage = e.message;
-      _status = PedidosStatus.error;
+      if (!silencioso) {
+        _errorMessage = e.message;
+        _status = PedidosStatus.error;
+      }
     } catch (e) {
       debugPrint('[pedidos_viewmodel] Error al cargar pedidos: $e');
-      _errorMessage = 'No se pudieron cargar los pedidos. Intenta de nuevo.';
-      _status = PedidosStatus.error;
+      if (!silencioso) {
+        _errorMessage = 'No se pudieron cargar los pedidos. Intenta de nuevo.';
+        _status = PedidosStatus.error;
+      }
     } finally {
       notifyListeners();
     }
@@ -146,7 +189,10 @@ class PedidosViewModel extends ChangeNotifier {
         await catalogoViewModel.aplicarDescuentoExistencias(resumen.items);
       }
 
-      _pedidos = [nuevoPedido, ..._pedidos];
+      final yaExiste = _pedidos.any((p) => p.id == nuevoPedido.id);
+      if (!yaExiste) {
+        _pedidos = [nuevoPedido, ..._pedidos];
+      }
       _ultimoPedidoConfirmado = nuevoPedido;
       _status = PedidosStatus.loaded;
       return nuevoPedido;
@@ -209,5 +255,10 @@ class PedidosViewModel extends ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
   }
-}
 
+  @override
+  void dispose() {
+    _cancelarRealtime?.call();
+    super.dispose();
+  }
+}

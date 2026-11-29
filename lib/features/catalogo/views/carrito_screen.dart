@@ -40,7 +40,7 @@ class CarritoScreen extends StatelessWidget {
 }
 
 /// Contenido reutilizable del carrito de compras para pestañas o pantallas dedicadas.
-class CarritoContentView extends StatelessWidget {
+class CarritoContentView extends StatefulWidget {
   const CarritoContentView({
     super.key,
     this.onConfirmarPedido,
@@ -51,6 +51,21 @@ class CarritoContentView extends StatelessWidget {
   final Future<void> Function()? onConfirmarPedido;
   final VoidCallback? onIrACatalogo;
   final bool isProcessingOrder;
+
+  @override
+  State<CarritoContentView> createState() => _CarritoContentViewState();
+}
+
+class _CarritoContentViewState extends State<CarritoContentView> {
+  final TextEditingController _direccionCtrl = TextEditingController();
+  final TextEditingController _notasCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _direccionCtrl.dispose();
+    _notasCtrl.dispose();
+    super.dispose();
+  }
 
   PedidosViewModel? _tryWatchPedidosVM(BuildContext context) {
     try {
@@ -69,8 +84,10 @@ class CarritoContentView extends StatelessWidget {
   }
 
   Future<void> _confirmarCompra(BuildContext context) async {
-    if (onConfirmarPedido != null) {
-      await onConfirmarPedido!();
+    FocusScope.of(context).unfocus();
+
+    if (widget.onConfirmarPedido != null) {
+      await widget.onConfirmarPedido!();
       return;
     }
 
@@ -91,15 +108,24 @@ class CarritoContentView extends StatelessWidget {
     final authVM = _tryReadAuthVM(context);
     final email = authVM?.currentUser?.email ?? 'cliente@barrovivo.test';
     final nombre = authVM?.currentUser?.displayName;
+    final direccion = _direccionCtrl.text.trim().isNotEmpty
+        ? _direccionCtrl.text.trim()
+        : null;
+    final notas =
+        _notasCtrl.text.trim().isNotEmpty ? _notasCtrl.text.trim() : null;
 
     final pedido = await pedidosVM.confirmarPedidoDesdeCarrito(
       resumen: resumen,
       clienteEmail: email,
       clienteNombre: nombre,
+      direccionEntrega: direccion,
+      notasCliente: notas,
       catalogoViewModel: catalogoVM,
     );
 
     if (pedido != null && context.mounted) {
+      _direccionCtrl.clear();
+      _notasCtrl.clear();
       await showDialog<void>(
         context: context,
         barrierDismissible: false,
@@ -129,7 +155,8 @@ class CarritoContentView extends StatelessWidget {
     final items = catalogoVM.itemsCarrito;
     final resumen = catalogoVM.resumenCarrito;
     final textTheme = Theme.of(context).textTheme;
-    final procesando = isProcessingOrder || (pedidosVM?.isProcessing ?? false);
+    final procesando =
+        widget.isProcessingOrder || (pedidosVM?.isProcessing ?? false);
 
     if (items.isEmpty) {
       return Center(
@@ -164,12 +191,12 @@ class CarritoContentView extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: textTheme.bodyMedium?.copyWith(color: Colors.black54),
               ),
-              if (onIrACatalogo != null) ...[
+              if (widget.onIrACatalogo != null) ...[
                 const SizedBox(height: 20),
                 SizedBox(
                   height: 48,
                   child: ElevatedButton.icon(
-                    onPressed: onIrACatalogo,
+                    onPressed: widget.onIrACatalogo,
                     icon: const Icon(Icons.storefront_rounded),
                     label: const Text('Explorar catálogo'),
                   ),
@@ -229,6 +256,63 @@ class CarritoContentView extends StatelessWidget {
             onIncrementar: () => catalogoVM.incrementarCantidad(item.pieza.id),
             onDecrementar: () => catalogoVM.decrementarCantidad(item.pieza.id),
             onEliminar: () => catalogoVM.eliminarDelCarrito(item.pieza.id),
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // Datos opcionales de envío para que lleguen directo a la bandeja del taller
+        Card(
+          elevation: 0,
+          margin: EdgeInsets.zero,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(color: Colors.grey.shade200),
+          ),
+          color: Colors.white,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.local_shipping_outlined,
+                      color: AppColors.cobaltBlue,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Datos de Entrega (opcional)',
+                      style: textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.cobaltBlue,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _direccionCtrl,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    labelText: 'Dirección de envío o recolección',
+                    hintText: 'Calle, número, colonia, ciudad...',
+                    prefixIcon: Icon(Icons.location_on_outlined),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _notasCtrl,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    labelText: 'Indicaciones para el taller',
+                    hintText: 'Ej: Empaque para regalo, horario preferido...',
+                    prefixIcon: Icon(Icons.edit_note_rounded),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 12),

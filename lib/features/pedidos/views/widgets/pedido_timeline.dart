@@ -121,7 +121,7 @@ class PedidoTimeline extends StatelessWidget {
                                 child: Text(
                                   'ESTADO ACTUAL',
                                   style: TextStyle(
-                                    fontSize: 10,
+                                    fontSize: 11.5,
                                     fontWeight: FontWeight.w800,
                                     color: colorEstado,
                                   ),

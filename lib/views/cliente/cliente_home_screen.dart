@@ -32,10 +32,10 @@ class _ClienteHomeScreenState extends State<ClienteHomeScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      final authVM = context.read<AuthViewModel>();
       final catalogoVM = context.read<CatalogoViewModel>();
-      if (catalogoVM.status == CatalogoStatus.initial) {
-        catalogoVM.cargarCatalogo();
-      }
+      catalogoVM.sincronizarUsuarioActivo(authVM.currentUser?.id);
+      catalogoVM.cargarCatalogo(silencioso: catalogoVM.isLoaded);
     });
   }
 

@@ -8,6 +8,7 @@ import 'package:barro_vivo/features/catalogo/models/pieza_catalogo.dart';
 import 'package:barro_vivo/features/catalogo/repositories/catalogo_repository.dart';
 import 'package:barro_vivo/features/catalogo/viewmodels/catalogo_viewmodel.dart';
 import 'package:barro_vivo/features/catalogo/views/carrito_screen.dart';
+import 'package:barro_vivo/features/catalogo/views/taller_catalogo_stock_screen.dart';
 import 'package:barro_vivo/features/produccion/models/etapa_produccion.dart';
 import 'package:barro_vivo/models/user_model.dart';
 import 'package:barro_vivo/repositories/auth_repository.dart';
@@ -42,42 +43,44 @@ class _FakeAuthRepo implements AuthRepository {
 }
 
 class _FakeCatalogoRepo implements CatalogoRepository {
+  final List<PiezaCatalogo> _items = [
+    const PiezaCatalogo(
+      id: 'cat_1',
+      loteId: 'l1',
+      loteCodigo: 'LOTE-2024-001',
+      nombre: 'Vajilla Clásica Terminada',
+      descripcion: 'Lista para entrega inmediata.',
+      categoria: 'Vajillas',
+      etapaActual: EtapaProduccion.terminado,
+      existencia: 4,
+      precioUnitario: 1600.0,
+    ),
+    const PiezaCatalogo(
+      id: 'cat_2',
+      loteId: 'l2',
+      loteCodigo: 'LOTE-2024-002',
+      nombre: 'Jarra Oculta En Decorado',
+      descripcion: 'Aún en proceso de pintado.',
+      categoria: 'Decoración',
+      etapaActual: EtapaProduccion.decorado,
+      existencia: 10,
+      precioUnitario: 500.0,
+    ),
+    const PiezaCatalogo(
+      id: 'cat_3',
+      loteId: 'l3',
+      loteCodigo: 'LOTE-2024-003',
+      nombre: 'Platón Oculto Sin Stock',
+      descripcion: 'Terminado pero existencia 0.',
+      categoria: 'Mesa y Cocina',
+      etapaActual: EtapaProduccion.terminado,
+      existencia: 0,
+      precioUnitario: 750.0,
+    ),
+  ];
+
   @override
-  Future<List<PiezaCatalogo>> getTodasLasPiezas() async => const [
-        PiezaCatalogo(
-          id: 'cat_1',
-          loteId: 'l1',
-          loteCodigo: 'LOTE-2024-001',
-          nombre: 'Vajilla Clásica Terminada',
-          descripcion: 'Lista para entrega inmediata.',
-          categoria: 'Vajillas',
-          etapaActual: EtapaProduccion.terminado,
-          existencia: 4,
-          precioUnitario: 1600.0,
-        ),
-        PiezaCatalogo(
-          id: 'cat_2',
-          loteId: 'l2',
-          loteCodigo: 'LOTE-2024-002',
-          nombre: 'Jarra Oculta En Decorado',
-          descripcion: 'Aún en proceso de pintado.',
-          categoria: 'Decoración',
-          etapaActual: EtapaProduccion.decorado,
-          existencia: 10,
-          precioUnitario: 500.0,
-        ),
-        PiezaCatalogo(
-          id: 'cat_3',
-          loteId: 'l3',
-          loteCodigo: 'LOTE-2024-003',
-          nombre: 'Platón Oculto Sin Stock',
-          descripcion: 'Terminado pero existencia 0.',
-          categoria: 'Mesa y Cocina',
-          etapaActual: EtapaProduccion.terminado,
-          existencia: 0,
-          precioUnitario: 750.0,
-        ),
-      ];
+  Future<List<PiezaCatalogo>> getTodasLasPiezas() async => List.of(_items);
 
   @override
   Future<List<PiezaCatalogo>> getCatalogoPublicado() async {
@@ -91,6 +94,49 @@ class _FakeCatalogoRepo implements CatalogoRepository {
     required int cantidad,
   }) =>
       throw UnimplementedError();
+
+  @override
+  Future<PiezaCatalogo> actualizarStockYDatos({
+    required String piezaId,
+    required int nuevaExistencia,
+    double? nuevoPrecioUnitario,
+    EtapaProduccion? nuevaEtapa,
+    String? nombre,
+    String? descripcion,
+    String? categoria,
+  }) async {
+    final idx = _items.indexWhere((p) => p.id == piezaId);
+    final updated = _items[idx].copyWith(existencia: nuevaExistencia);
+    _items[idx] = updated;
+    return updated;
+  }
+
+  @override
+  Future<PiezaCatalogo> crearPiezaCatalogo({
+    String? loteId,
+    required String loteCodigo,
+    required String nombre,
+    required String descripcion,
+    required String categoria,
+    required EtapaProduccion etapaActual,
+    required int existencia,
+    required double precioUnitario,
+  }) =>
+      throw UnimplementedError();
+
+  @override
+  Future<PiezaCatalogo?> sincronizarLoteConCatalogo({
+    required String loteId,
+    required String loteCodigo,
+    required EtapaProduccion nuevaEtapa,
+    int? cantidadSugerida,
+    double? precioSugerido,
+    String? descripcion,
+  }) async =>
+      null;
+
+  @override
+  VoidCallback suscribirCambiosCatalogo(VoidCallback onCambio) => () {};
 }
 
 void main() {
@@ -155,6 +201,21 @@ void main() {
     expect(find.text('Total a pagar'), findsOneWidget);
     expect(find.text('\$3,200.00 MXN'), findsWidgets);
     expect(find.text('Gratis'), findsOneWidget);
+
+    // Verificar pantalla TallerCatalogoStockScreen para agregar/quitar stock sin errores de layout
+    await tester.pumpWidget(
+      ChangeNotifierProvider<CatalogoViewModel>.value(
+        value: catalogoVM,
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const TallerCatalogoStockScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Catálogo y Stock'), findsOneWidget);
+    expect(find.text('Vajilla Clásica Terminada'), findsOneWidget);
   });
 }
 

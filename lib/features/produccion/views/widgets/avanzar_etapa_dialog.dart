@@ -9,6 +9,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../theme/app_theme.dart';
+import '../../../catalogo/viewmodels/catalogo_viewmodel.dart';
+import '../../../finanzas/viewmodels/finanzas_viewmodel.dart';
+import '../../../mermas/viewmodels/mermas_viewmodel.dart';
+import '../../models/etapa_produccion.dart';
 import '../../models/lote_produccion.dart';
 import '../../viewmodels/produccion_viewmodel.dart';
 import 'etapa_badge.dart';
@@ -251,6 +255,10 @@ class _AvanzarEtapaDialogState extends State<AvanzarEtapaDialog> {
           onPressed: vm.isSaving
               ? null
               : () async {
+                  final catalogoVM = context.read<CatalogoViewModel?>();
+                  final mermasVM = context.read<MermasViewModel?>();
+                  final finanzasVM = context.read<FinanzasViewModel?>();
+
                   final exito = await context.read<ProduccionViewModel>().avanzarEtapa(
                         loteId: widget.lote.id,
                         fecha: _fechaAvance,
@@ -259,13 +267,44 @@ class _AvanzarEtapaDialogState extends State<AvanzarEtapaDialog> {
                             : null,
                       );
 
+                  if (exito && catalogoVM != null) {
+                    final mermadas = mermasVM?.mermas
+                            .where((m) => m.loteId == widget.lote.id)
+                            .fold<int>(0, (acc, m) => acc + m.cantidadPiezas) ??
+                        0;
+                    final utiles = (widget.lote.cantidadPiezas - mermadas)
+                        .clamp(0, widget.lote.cantidadPiezas);
+                    double? precioSugerido;
+                    if (finanzasVM != null) {
+                      final match = finanzasVM.todosLosLotes
+                          .where((f) => f.loteId == widget.lote.id);
+                      if (match.isNotEmpty &&
+                          match.first.precioVentaUnitario > 0) {
+                        precioSugerido = match.first.precioVentaUnitario;
+                      }
+                    }
+
+                    await catalogoVM.sincronizarLoteConTienda(
+                      loteId: widget.lote.id,
+                      loteCodigo: widget.lote.codigo,
+                      nuevaEtapa: proximaEtapa,
+                      cantidadSugerida: utiles,
+                      precioSugerido: precioSugerido,
+                      descripcion: widget.lote.descripcion,
+                    );
+                  }
+
                   if (context.mounted) {
                     if (exito) {
                       Navigator.of(context).pop(true);
+                      final mensajeExtra =
+                          proximaEtapa == EtapaProduccion.terminado
+                              ? ' Ya está sincronizado en el Catálogo de Tienda.'
+                              : '';
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
-                            '¡Lote "${widget.lote.codigo}" avanzó exitosamente a ${proximaEtapa.titulo}!',
+                            '¡Lote "${widget.lote.codigo}" avanzó exitosamente a ${proximaEtapa.titulo}!$mensajeExtra',
                           ),
                           backgroundColor: proximaEtapa.color,
                         ),

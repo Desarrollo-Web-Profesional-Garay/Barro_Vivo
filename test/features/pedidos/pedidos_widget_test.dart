@@ -76,6 +76,45 @@ class _FakeCatalogoRepo implements CatalogoRepository {
     _piezas[idx] = updated;
     return updated;
   }
+
+  @override
+  Future<PiezaCatalogo> actualizarStockYDatos({
+    required String piezaId,
+    required int nuevaExistencia,
+    double? nuevoPrecioUnitario,
+    EtapaProduccion? nuevaEtapa,
+    String? nombre,
+    String? descripcion,
+    String? categoria,
+  }) =>
+      throw UnimplementedError();
+
+  @override
+  Future<PiezaCatalogo> crearPiezaCatalogo({
+    String? loteId,
+    required String loteCodigo,
+    required String nombre,
+    required String descripcion,
+    required String categoria,
+    required EtapaProduccion etapaActual,
+    required int existencia,
+    required double precioUnitario,
+  }) =>
+      throw UnimplementedError();
+
+  @override
+  Future<PiezaCatalogo?> sincronizarLoteConCatalogo({
+    required String loteId,
+    required String loteCodigo,
+    required EtapaProduccion nuevaEtapa,
+    int? cantidadSugerida,
+    double? precioSugerido,
+    String? descripcion,
+  }) async =>
+      null;
+
+  @override
+  VoidCallback suscribirCambiosCatalogo(VoidCallback onCambio) => () {};
 }
 
 void main() {
@@ -108,10 +147,8 @@ void main() {
     await tester.pumpAndSettle();
 
     // Confirmar el pedido desde el carrito
-    await tester.scrollUntilVisible(
-      find.text('Confirmar pedido'),
-      200,
-    );
+    await tester.ensureVisible(find.text('Confirmar pedido'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Confirmar pedido'));
     await tester.pumpAndSettle();
 

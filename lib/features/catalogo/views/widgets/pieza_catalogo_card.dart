@@ -273,7 +273,7 @@ class _Badge extends StatelessWidget {
           Text(
             texto,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 12.5,
               fontWeight: FontWeight.w700,
               color: colorTexto,
             ),
