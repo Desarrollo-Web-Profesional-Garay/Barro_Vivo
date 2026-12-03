@@ -1,7 +1,7 @@
 # Política de Privacidad — Barro Vivo
 
 **Última actualización:** Diciembre de 2026  
-**Aplicación:** Barro Vivo (`com.barrovivo.app`)  
+**Aplicación:** Barro Vivo (`com.barrovivo.barro_vivo`)  
 **Responsable del proyecto:** Equipo de desarrollo Barro Vivo (Dolores Hidalgo, Guanajuato, México)
 
 ---
@@ -36,11 +36,11 @@ La aplicación **no** recopila datos bancarios, tarjetas de crédito, ubicación
 
 ## 4. Retención y eliminación de cuenta y datos
 
-El usuario puede solicitar la eliminación de su cuenta y los datos asociados enviando una solicitud al correo de soporte del taller o mediante el repositorio oficial del proyecto (`https://github.com/cesargaray-dev/Barro_Vivo`), indicando el correo registrado en la aplicación. Una vez verificada la identidad del titular, la cuenta y sus registros personales se eliminarán en un plazo máximo de 15 días hábiles.
+El usuario puede solicitar la eliminación de su cuenta y los datos asociados enviando una solicitud al correo de soporte del taller o mediante el repositorio oficial del proyecto (`https://github.com/Desarrollo-Web-Profesional-Garay/Barro_Vivo`), indicando el correo registrado en la aplicación. Una vez verificada la identidad del titular, la cuenta y sus registros personales se eliminarán en un plazo máximo de 15 días hábiles.
 
 ---
 
 ## 5. Contacto
 
 Para dudas sobre privacidad, seguridad o ejercicio de derechos sobre sus datos, contacte al equipo responsable a través del repositorio del proyecto:  
-`https://github.com/cesargaray-dev/Barro_Vivo`
+`https://github.com/Desarrollo-Web-Profesional-Garay/Barro_Vivo`

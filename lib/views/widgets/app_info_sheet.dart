@@ -15,9 +15,9 @@ class AppFormalMetadata {
   static const String appName = 'Barro Vivo';
   static const String tagline = 'Sistema de Gestión para Talavería Artesanal';
   static const String version = '1.0.0';
-  static const String buildNumber = '1';
-  static const String fullVersion = '1.0.0 (Compilación 1)';
-  static const String packageId = 'com.barrovivo.app';
+  static const String buildNumber = '2';
+  static const String fullVersion = '1.0.0 (Compilación 2)';
+  static const String packageId = 'com.barrovivo.barro_vivo';
   static const String releaseChannel = 'PMV • Rama develop';
   static const String location = 'Dolores Hidalgo, Guanajuato, México';
   static const String legalese =

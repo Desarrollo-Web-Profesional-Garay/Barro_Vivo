@@ -1,6 +1,6 @@
 # Reporte de Pruebas de Software — Barro Vivo
 
-**Aplicación:** Barro Vivo (`com.barrovivo.app`, v1.0.0+1)  
+**Aplicación:** Barro Vivo (`com.barrovivo.barro_vivo`, v1.0.0+2)  
 **Entorno de ejecución:** Flutter `3.47.2` / Dart `3.13.2` · `flutter_test` + `flutter analyze` · Android SDK (`targetSdk 36`, `minSdk 24`)
 
 ---

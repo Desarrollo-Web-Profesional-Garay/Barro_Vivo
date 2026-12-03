@@ -1,6 +1,6 @@
 # Guía de Ficha y Publicación en Google Play Console — Barro Vivo
 
-Este documento concentra los textos, respuestas normativas y pasos finales listos para copiar y pegar al dar de alta **Barro Vivo** (`com.barrovivo.app`) en **Google Play Console**.
+Este documento concentra los textos, respuestas normativas y pasos finales listos para copiar y pegar al dar de alta **Barro Vivo** (`com.barrovivo.barro_vivo`) en **Google Play Console**.
 
 ---
 
@@ -8,13 +8,13 @@ Este documento concentra los textos, respuestas normativas y pasos finales listo
 
 El repositorio ya incluye [docs/index.html](index.html) y [docs/politica_privacidad.md](politica_privacidad.md) listos para publicarse sin servidor externo:
 
-1. Sube los cambios recientes a la rama `main` en GitHub (`cesargaray-dev/Barro_Vivo`).
+1. Sube los cambios recientes a la rama `main` en GitHub (`Desarrollo-Web-Profesional-Garay/Barro_Vivo`).
 2. En GitHub, entra a **Settings → Pages**.
 3. En **Build and deployment → Source**, elige **Deploy from a branch**.
 4. Selecciona rama **`main`** y carpeta **`/docs`**, luego pulsa **Save**.
 5. En 1–2 minutos tendrás activas estas dos URLs para Play Console:
-   - **URL de Política de Privacidad:** `https://cesargaray-dev.github.io/Barro_Vivo/`
-   - **URL de Eliminación de Cuenta:** `https://cesargaray-dev.github.io/Barro_Vivo/#eliminacion-cuenta`
+   - **URL de Política de Privacidad:** `https://desarrollo-web-profesional-garay.github.io/Barro_Vivo/`
+   - **URL de Eliminación de Cuenta:** `https://desarrollo-web-profesional-garay.github.io/Barro_Vivo/#eliminacion-cuenta`
 
 ---
 
@@ -57,7 +57,7 @@ SEGURIDAD Y PRIVACIDAD:
 | :--- | :--- |
 | ¿La app recopila o comparte datos de usuario? | **Sí, recopila** (correo electrónico para cuenta, fotos de mermas subidas voluntariamente por el rol taller y datos operativos/pedidos de la app). **No comparte** datos con terceros. |
 | ¿Los datos se cifran en tránsito? | **Sí** (HTTPS/TLS obligatorio; `usesCleartextTraffic="false"`). |
-| ¿Los usuarios pueden solicitar la eliminación de datos? | **Sí** (enlace `https://cesargaray-dev.github.io/Barro_Vivo/#eliminacion-cuenta`). |
+| ¿Los usuarios pueden solicitar la eliminación de datos? | **Sí** (enlace `https://desarrollo-web-profesional-garay.github.io/Barro_Vivo/#eliminacion-cuenta`). |
 | ¿Permisos sensibles de galería (`READ_MEDIA_IMAGES`)? | **No requeridos** (la app usa Android Photo Picker en Android 13+ y `CAMERA` solo cuando el usuario captura evidencia). |
 | ¿Anuncios en la app? | **No**. |
 | Clasificación de contenido (IARC) | **Para todos los públicos** (sin violencia, apuestas ni contenido sensible). |

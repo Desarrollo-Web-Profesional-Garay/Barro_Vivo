@@ -31,7 +31,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.barrovivo.app"
+        applicationId = "com.barrovivo.barro_vivo"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
