@@ -1,11 +1,11 @@
 {
-    "name": "barro_vivo",
-    "short_name": "barro_vivo",
+    "name": "Barro Vivo – Talavería Artesanal",
+    "short_name": "Barro Vivo",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#FAFAFA",
+    "theme_color": "#1A53A0",
+    "description": "Barro Vivo – Sistema de gestión operativa, productiva, comercial y financiera para talleres de talavería artesanal.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

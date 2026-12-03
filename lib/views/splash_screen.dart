@@ -12,6 +12,7 @@ import 'package:provider/provider.dart';
 
 import '../theme/app_theme.dart';
 import '../viewmodels/auth_viewmodel.dart';
+import 'widgets/app_info_sheet.dart';
 
 /// Pantalla de inicio / splash de Barro Vivo.
 ///
@@ -63,16 +64,16 @@ class _SplashScreenState extends State<SplashScreen>
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
-                width: 120,
-                height: 120,
+                width: 124,
+                height: 124,
+                padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.15),
+                  color: Colors.white.withValues(alpha: 0.14),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
-                  Icons.local_fire_department_rounded,
-                  size: 64,
-                  color: Colors.white,
+                child: const BarroVivoAppIcon(
+                  size: 88,
+                  useEmblemOnly: true,
                 ),
               ),
               const SizedBox(height: 24),

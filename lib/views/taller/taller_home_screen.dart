@@ -17,6 +17,7 @@ import '../../features/pedidos/viewmodels/pedidos_viewmodel.dart';
 import '../../router/app_router.dart';
 import '../../theme/app_theme.dart';
 import '../../viewmodels/auth_viewmodel.dart';
+import '../widgets/app_info_sheet.dart';
 
 /// Pantalla principal del área de Taller.
 ///
@@ -101,6 +102,12 @@ class _TallerHomeScreenState extends State<TallerHomeScreen> {
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             icon: const Icon(Icons.refresh_rounded),
             onPressed: () => _sincronizarModulos(forzar: true),
+          ),
+          IconButton(
+            tooltip: 'Acerca de la aplicación',
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            icon: const Icon(Icons.info_outline_rounded),
+            onPressed: () => showAppInfoSheet(context),
           ),
           IconButton(
             tooltip: 'Cerrar sesión',
