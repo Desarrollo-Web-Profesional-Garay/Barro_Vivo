@@ -65,30 +65,49 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: colorScheme,
 
-      // ── Tipografía ──────────────────────────────────────────────────────
-      // Se usa la fuente sans-serif predeterminada del sistema.
-      // Para producción puede integrarse Google Fonts (p.ej. "Inter").
+      // ── Tipografía legible y accesible ──────────────────────────────────
+      // Escala optimizada para lectura cómoda en pantallas móviles.
       fontFamily: 'Roboto',
       textTheme: const TextTheme(
-        displayLarge: TextStyle(fontSize: 57, fontWeight: FontWeight.w400),
-        headlineLarge: TextStyle(fontSize: 32, fontWeight: FontWeight.w600),
-        headlineMedium: TextStyle(fontSize: 28, fontWeight: FontWeight.w600),
-        titleLarge: TextStyle(fontSize: 22, fontWeight: FontWeight.w500),
-        bodyLarge: TextStyle(fontSize: 16, fontWeight: FontWeight.w400),
-        bodyMedium: TextStyle(fontSize: 14, fontWeight: FontWeight.w400),
-        labelLarge: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+        displayLarge: TextStyle(fontSize: 54, fontWeight: FontWeight.w400),
+        headlineLarge: TextStyle(fontSize: 30, fontWeight: FontWeight.w700),
+        headlineMedium: TextStyle(fontSize: 26, fontWeight: FontWeight.w700),
+        headlineSmall: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+        titleLarge: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+        titleMedium: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+        titleSmall: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600),
+        bodyLarge: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w400, height: 1.4),
+        bodyMedium: TextStyle(fontSize: 15, fontWeight: FontWeight.w400, height: 1.4),
+        bodySmall: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w400, height: 1.35),
+        labelLarge: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        labelMedium: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+        labelSmall: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500),
+      ),
+
+      // ── Chips de filtro y selección ─────────────────────────────────────
+      chipTheme: ChipThemeData(
+        labelStyle: const TextStyle(
+          fontFamily: 'Roboto',
+          fontSize: 13.5,
+          fontWeight: FontWeight.w600,
+          color: AppColors.onBackground,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
       ),
 
       // ── AppBar ───────────────────────────────────────────────────────────
-      appBarTheme: AppBarTheme(
+      appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.cobaltBlue,
         foregroundColor: AppColors.onPrimary,
         centerTitle: true,
         elevation: 0,
-        titleTextStyle: const TextStyle(
+        titleTextStyle: TextStyle(
           fontFamily: 'Roboto',
           fontSize: 20,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
           color: AppColors.onPrimary,
         ),
       ),
