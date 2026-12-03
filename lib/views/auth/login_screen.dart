@@ -15,6 +15,7 @@ import 'package:provider/provider.dart';
 import '../../router/app_router.dart';
 import '../../theme/app_theme.dart';
 import '../../viewmodels/auth_viewmodel.dart';
+import '../widgets/app_info_sheet.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -192,6 +193,20 @@ class _LoginScreenState extends State<LoginScreen> {
                               },
                         child: const Text('Crear una cuenta'),
                       ),
+
+                      const SizedBox(height: 16),
+
+                      // Acceso formal a Información de la aplicación
+                      Center(
+                        child: TextButton.icon(
+                          key: const Key('login-app-info-btn'),
+                          onPressed: () => showAppInfoSheet(context),
+                          icon: const Icon(Icons.info_outline_rounded, size: 18),
+                          label: const Text(
+                            'Acerca de Barro Vivo • v${AppFormalMetadata.version}',
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -215,17 +230,17 @@ class _Header extends StatelessWidget {
     return Column(
       children: [
         Container(
-          width: 80,
-          height: 80,
           decoration: BoxDecoration(
-            color: AppColors.cobaltBlue.withValues(alpha: 0.1),
-            shape: BoxShape.circle,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.cobaltBlue.withValues(alpha: 0.2),
+                blurRadius: 14,
+                offset: const Offset(0, 6),
+              ),
+            ],
           ),
-          child: const Icon(
-            Icons.local_fire_department_rounded,
-            size: 44,
-            color: AppColors.cobaltBlue,
-          ),
+          child: const BarroVivoAppIcon(size: 84),
         ),
         const SizedBox(height: 20),
         Text(

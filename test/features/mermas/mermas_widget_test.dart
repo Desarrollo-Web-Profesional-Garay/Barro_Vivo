@@ -281,8 +281,11 @@ void main() {
       find.byType(CustomScrollView),
       const Offset(0, -200),
     );
+    await tester.ensureVisible(botonInsumos);
+    await tester.pumpAndSettle();
     await tester.tap(botonInsumos);
     await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.expand_less_rounded), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     // 2. Verificar RegistrarMermaSheet sin overflow en 320px

@@ -1,16 +1,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Permisos de red, cámara y galería para evidencia fotográfica de mermas (HU-06) -->
+    <!-- Permisos de red, cámara y galería heredada (Android <= 12) para evidencia fotográfica de mermas (HU-06).
+         En Android 13+ image_picker usa el selector de fotos del sistema (Photo Picker) sin requerir READ_MEDIA_IMAGES. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.CAMERA"/>
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
 
     <application
-        android:label="barro_vivo"
+        android:label="@string/app_name"
+        android:description="@string/app_description"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:appCategory="productivity"
         android:allowBackup="false"
         android:usesCleartextTraffic="false">
         <activity

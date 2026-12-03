@@ -13,6 +13,7 @@ import '../../features/catalogo/views/widgets/pieza_catalogo_card.dart';
 import '../../router/app_router.dart';
 import '../../theme/app_theme.dart';
 import '../../viewmodels/auth_viewmodel.dart';
+import '../widgets/app_info_sheet.dart';
 
 /// Pantalla principal del área de Cliente.
 ///
@@ -83,6 +84,12 @@ class _ClienteHomeScreenState extends State<ClienteHomeScreen> {
               ),
               child: const Icon(Icons.shopping_cart_rounded),
             ),
+          ),
+          IconButton(
+            tooltip: 'Acerca de la aplicación',
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            icon: const Icon(Icons.info_outline_rounded),
+            onPressed: () => showAppInfoSheet(context),
           ),
           IconButton(
             tooltip: 'Cerrar sesión',

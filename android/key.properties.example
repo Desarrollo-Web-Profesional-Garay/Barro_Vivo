@@ -1,0 +1,11 @@
+# ==============================================================================
+# PLANTILLA DE FIRMA DE RELEASE ANDROID - BARRO VIVO
+# ==============================================================================
+# 1. Copia este archivo como 'android/key.properties' (excluido en .gitignore).
+# 2. Genera o solicita al equipo el archivo keystore (.jks) en android/app/.
+# 3. Reemplaza los marcadores con las credenciales reales de tu llave de subida.
+# ==============================================================================
+storePassword=TU_PASSWORD_DE_ALMACEN
+keyPassword=TU_PASSWORD_DE_LLAVE
+keyAlias=barrovivo
+storeFile=barrovivo-release.jks
