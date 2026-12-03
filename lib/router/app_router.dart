@@ -22,6 +22,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/catalogo/views/carrito_screen.dart';
+import '../features/catalogo/views/taller_catalogo_stock_screen.dart';
 import '../features/inventario/views/inventario_screen.dart';
 import '../features/produccion/views/lotes_screen.dart';
 import '../features/mermas/views/mermas_screen.dart';
@@ -50,6 +51,7 @@ class AppRoutes {
   static const String lotes = '/taller/lotes';
   static const String mermas = '/taller/mermas';
   static const String finanzas = '/taller/finanzas';
+  static const String tallerCatalogo = '/taller/catalogo';
   static const String tallerPedidos = '/taller/pedidos';
   static const String cliente = '/cliente';
   static const String carrito = '/cliente/carrito';
@@ -176,6 +178,11 @@ class AppRouter {
           path: AppRoutes.finanzas,
           name: 'finanzas',
           builder: (context, state) => const PanelFinancieroScreen(),
+        ),
+        GoRoute(
+          path: AppRoutes.tallerCatalogo,
+          name: 'taller_catalogo',
+          builder: (context, state) => const TallerCatalogoStockScreen(),
         ),
         GoRoute(
           path: AppRoutes.tallerPedidos,

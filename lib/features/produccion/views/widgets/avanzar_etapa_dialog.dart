@@ -9,6 +9,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../theme/app_theme.dart';
+import '../../../catalogo/viewmodels/catalogo_viewmodel.dart';
+import '../../../finanzas/viewmodels/finanzas_viewmodel.dart';
+import '../../../mermas/viewmodels/mermas_viewmodel.dart';
+import '../../../pedidos/models/estado_pedido.dart';
+import '../../../pedidos/models/pedido.dart';
+import '../../../pedidos/viewmodels/pedidos_viewmodel.dart';
+import '../../models/etapa_produccion.dart';
 import '../../models/lote_produccion.dart';
 import '../../viewmodels/produccion_viewmodel.dart';
 import 'etapa_badge.dart';
@@ -37,6 +44,23 @@ class AvanzarEtapaDialog extends StatefulWidget {
 class _AvanzarEtapaDialogState extends State<AvanzarEtapaDialog> {
   late DateTime _fechaAvance;
   final TextEditingController _notasController = TextEditingController();
+  bool _marcarPedidoEnviadoAlTerminar = true;
+
+  static final RegExp _folioRegex = RegExp(r'BV-\d{4,}', caseSensitive: false);
+
+  Pedido? _buscarPedidoVinculado(PedidosViewModel? pedidosVM) {
+    if (pedidosVM == null) return null;
+    final mCodigo = _folioRegex.firstMatch(widget.lote.codigo);
+    final mDesc = widget.lote.descripcion != null
+        ? _folioRegex.firstMatch(widget.lote.descripcion!)
+        : null;
+    final folio = (mCodigo?.group(0) ?? mDesc?.group(0))?.toUpperCase();
+    if (folio == null) return null;
+    for (final p in pedidosVM.pedidos) {
+      if (p.folio.toUpperCase() == folio) return p;
+    }
+    return null;
+  }
 
   @override
   void initState() {
@@ -94,6 +118,8 @@ class _AvanzarEtapaDialogState extends State<AvanzarEtapaDialog> {
     }
 
     final vm = context.watch<ProduccionViewModel>();
+    final pedidosVM = context.watch<PedidosViewModel?>();
+    final pedidoVinculado = _buscarPedidoVinculado(pedidosVM);
 
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
@@ -239,6 +265,34 @@ class _AvanzarEtapaDialogState extends State<AvanzarEtapaDialog> {
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               ),
             ),
+            if (pedidoVinculado != null &&
+                proximaEtapa == EtapaProduccion.terminado &&
+                pedidoVinculado.estadoActual.orden <
+                    EstadoPedido.enviado.orden) ...[
+              const SizedBox(height: 12),
+              Material(
+                type: MaterialType.transparency,
+                child: SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  activeTrackColor: const Color(0xFF2E7D32),
+                  value: _marcarPedidoEnviadoAlTerminar,
+                  onChanged: (v) =>
+                      setState(() => _marcarPedidoEnviadoAlTerminar = v),
+                  title: Text(
+                    'Avanzar pedido ${pedidoVinculado.folio} a "Enviado"',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  subtitle: const Text(
+                    'Notifica en la línea de tiempo que el lote terminó el horneado.',
+                    style: TextStyle(fontSize: 12, color: Colors.black54),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -251,6 +305,10 @@ class _AvanzarEtapaDialogState extends State<AvanzarEtapaDialog> {
           onPressed: vm.isSaving
               ? null
               : () async {
+                  final catalogoVM = context.read<CatalogoViewModel?>();
+                  final mermasVM = context.read<MermasViewModel?>();
+                  final finanzasVM = context.read<FinanzasViewModel?>();
+
                   final exito = await context.read<ProduccionViewModel>().avanzarEtapa(
                         loteId: widget.lote.id,
                         fecha: _fechaAvance,
@@ -259,13 +317,73 @@ class _AvanzarEtapaDialogState extends State<AvanzarEtapaDialog> {
                             : null,
                       );
 
+                  if (exito && catalogoVM != null && pedidoVinculado == null) {
+                    final mermadas = mermasVM?.mermas
+                            .where((m) => m.loteId == widget.lote.id)
+                            .fold<int>(0, (acc, m) => acc + m.cantidadPiezas) ??
+                        0;
+                    final utiles = (widget.lote.cantidadPiezas - mermadas)
+                        .clamp(0, widget.lote.cantidadPiezas);
+                    double? precioSugerido;
+                    if (finanzasVM != null) {
+                      final match = finanzasVM.todosLosLotes
+                          .where((f) => f.loteId == widget.lote.id);
+                      if (match.isNotEmpty &&
+                          match.first.precioVentaUnitario > 0) {
+                        precioSugerido = match.first.precioVentaUnitario;
+                      }
+                    }
+
+                    await catalogoVM.sincronizarLoteConTienda(
+                      loteId: widget.lote.id,
+                      loteCodigo: widget.lote.codigo,
+                      nuevaEtapa: proximaEtapa,
+                      cantidadSugerida: utiles,
+                      precioSugerido: precioSugerido,
+                      descripcion: widget.lote.descripcion,
+                    );
+                  }
+
+                  bool pedidoMarcadoEnviado = false;
+                  if (exito &&
+                      pedidoVinculado != null &&
+                      pedidosVM != null &&
+                      proximaEtapa == EtapaProduccion.terminado &&
+                      _marcarPedidoEnviadoAlTerminar) {
+                    var estadoIter = pedidoVinculado.estadoActual;
+                    while (estadoIter.orden < EstadoPedido.enviado.orden) {
+                      final sig = estadoIter.siguiente;
+                      if (sig == null) break;
+                      final okPed = await pedidosVM.avanzarEstadoPedido(
+                        pedidoVinculado.id,
+                        nota: sig == EstadoPedido.enviado
+                            ? 'Lote "${widget.lote.codigo}" terminado en horno y listo para envío.'
+                            : 'Avance automático desde Producción (${proximaEtapa.titulo}).',
+                      );
+                      if (!okPed) break;
+                      estadoIter = sig;
+                      pedidoMarcadoEnviado = true;
+                    }
+                  }
+
                   if (context.mounted) {
                     if (exito) {
                       Navigator.of(context).pop(true);
+                      final String mensajeExtra;
+                      if (pedidoMarcadoEnviado && pedidoVinculado != null) {
+                        mensajeExtra =
+                            ' Pedido ${pedidoVinculado.folio} actualizado a Enviado.';
+                      } else if (proximaEtapa == EtapaProduccion.terminado &&
+                          pedidoVinculado == null) {
+                        mensajeExtra =
+                            ' Ya está sincronizado en el Catálogo de Tienda.';
+                      } else {
+                        mensajeExtra = '';
+                      }
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
-                            '¡Lote "${widget.lote.codigo}" avanzó exitosamente a ${proximaEtapa.titulo}!',
+                            '¡Lote "${widget.lote.codigo}" avanzó exitosamente a ${proximaEtapa.titulo}!$mensajeExtra',
                           ),
                           backgroundColor: proximaEtapa.color,
                         ),
@@ -283,6 +401,7 @@ class _AvanzarEtapaDialogState extends State<AvanzarEtapaDialog> {
           style: ElevatedButton.styleFrom(
             backgroundColor: proximaEtapa.color,
             foregroundColor: Colors.white,
+            minimumSize: const Size(0, 44),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
           child: vm.isSaving

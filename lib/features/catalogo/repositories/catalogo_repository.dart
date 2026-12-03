@@ -1,8 +1,10 @@
 // lib/features/catalogo/repositories/catalogo_repository.dart
 //
-// Capa de acceso a datos para el catálogo de piezas terminadas (HU-08).
+// Capa de acceso a datos para el catálogo comercial de piezas (HU-08) y
+// gestión de existencias desde el Taller.
 // Sigue el patrón Repository: interfaz abstracta + implementación concreta Supabase
-// con memoria local de respaldo y cumplimiento estricto de la regla de publicación.
+// con memoria local de respaldo, sincronización en tiempo real y cumplimiento
+// estricto de la regla crítica de publicación (etapa == terminado && existencia > 0).
 
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supa;
@@ -11,24 +13,63 @@ import '../../../services/supabase_service.dart';
 import '../../produccion/models/etapa_produccion.dart';
 import '../models/pieza_catalogo.dart';
 
-/// Contrato abstracto del repositorio de catálogo comercial.
+/// Contrato abstracto del repositorio de catálogo comercial y stock de tienda.
 abstract class CatalogoRepository {
-  /// Retorna todas las piezas registradas en taller (incluyendo no terminadas o agotadas)
-  /// para validación interna y pruebas de filtrado.
+  /// Retorna todas las piezas activas registradas en taller (incluyendo no terminadas
+  /// o agotadas) para gestión del taller y validación de reglas.
   Future<List<PiezaCatalogo>> getTodasLasPiezas();
 
   /// Retorna únicamente el catálogo publicado al cliente:
   /// etapa "terminado" y existencia mayor a cero.
   Future<List<PiezaCatalogo>> getCatalogoPublicado();
 
-  /// Descuenta [cantidad] unidades de existencia al confirmar un pedido.
+  /// Descuenta [cantidad] unidades de existencia al confirmar un pedido de cliente.
   Future<PiezaCatalogo> descontarExistencia({
     required String piezaId,
     required int cantidad,
   });
+
+  /// Permite al Taller actualizar existencias (agregar o quitar piezas del stock),
+  /// precio unitario, etapa o datos comerciales de una pieza.
+  Future<PiezaCatalogo> actualizarStockYDatos({
+    required String piezaId,
+    required int nuevaExistencia,
+    double? nuevoPrecioUnitario,
+    EtapaProduccion? nuevaEtapa,
+    String? nombre,
+    String? descripcion,
+    String? categoria,
+  });
+
+  /// Permite al Taller registrar una nueva pieza en el catálogo comercial.
+  Future<PiezaCatalogo> crearPiezaCatalogo({
+    String? loteId,
+    required String loteCodigo,
+    required String nombre,
+    required String descripcion,
+    required String categoria,
+    required EtapaProduccion etapaActual,
+    required int existencia,
+    required double precioUnitario,
+  });
+
+  /// Sincroniza automáticamente un lote de producción con el catálogo comercial
+  /// cuando avanza de etapa en el horno (especialmente al llegar a `terminado`).
+  Future<PiezaCatalogo?> sincronizarLoteConCatalogo({
+    required String loteId,
+    required String loteCodigo,
+    required EtapaProduccion nuevaEtapa,
+    int? cantidadSugerida,
+    double? precioSugerido,
+    String? descripcion,
+  });
+
+  /// Suscribe un callback a cambios remotos en `catalogo_piezas` (Realtime).
+  /// Retorna una función para cancelar la suscripción.
+  VoidCallback suscribirCambiosCatalogo(VoidCallback onCambio) => () {};
 }
 
-/// Implementación concreta contra Supabase con respaldo en memoria local.
+/// Implementación concreta contra Supabase con respaldo en memoria local y Realtime.
 class SupabaseCatalogoRepository implements CatalogoRepository {
   SupabaseCatalogoRepository({this.client}) {
     _inicializarDatosSemilla();
@@ -38,6 +79,10 @@ class SupabaseCatalogoRepository implements CatalogoRepository {
   supa.SupabaseClient get _resolvedClient => client ?? SupabaseService.client;
 
   static const String _tablaCatalogo = 'catalogo_piezas';
+
+  static final RegExp _uuidRegex = RegExp(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+  );
 
   final List<PiezaCatalogo> _memoriaPiezas = [];
 
@@ -200,7 +245,11 @@ class SupabaseCatalogoRepository implements CatalogoRepository {
       );
     }
 
-    final idx = _memoriaPiezas.indexWhere((p) => p.id == piezaId);
+    var idx = _memoriaPiezas.indexWhere((p) => p.id == piezaId);
+    if (idx == -1) {
+      await getTodasLasPiezas();
+      idx = _memoriaPiezas.indexWhere((p) => p.id == piezaId);
+    }
     if (idx == -1) {
       throw const PiezaNoDisponibleException();
     }
@@ -219,15 +268,16 @@ class SupabaseCatalogoRepository implements CatalogoRepository {
     }
 
     final nuevaExistencia = actual.existencia - cantidad;
+    final ahora = DateTime.now();
     final actualizada = actual.copyWith(
       existencia: nuevaExistencia,
-      updatedAt: DateTime.now(),
+      updatedAt: ahora,
     );
 
     try {
       await _resolvedClient.from(_tablaCatalogo).update({
         'existencia': nuevaExistencia,
-        'updated_at': DateTime.now().toIso8601String(),
+        'updated_at': ahora.toIso8601String(),
       }).eq('id', piezaId);
     } catch (e) {
       debugPrint(
@@ -238,5 +288,255 @@ class SupabaseCatalogoRepository implements CatalogoRepository {
     _memoriaPiezas[idx] = actualizada;
     return actualizada;
   }
-}
 
+  @override
+  Future<PiezaCatalogo> actualizarStockYDatos({
+    required String piezaId,
+    required int nuevaExistencia,
+    double? nuevoPrecioUnitario,
+    EtapaProduccion? nuevaEtapa,
+    String? nombre,
+    String? descripcion,
+    String? categoria,
+  }) async {
+    if (nuevaExistencia < 0) {
+      throw const CatalogoException(
+        'La existencia no puede ser negativa.',
+      );
+    }
+    if (nuevoPrecioUnitario != null && nuevoPrecioUnitario <= 0) {
+      throw const CatalogoException(
+        'El precio unitario debe ser mayor a cero.',
+      );
+    }
+
+    var idx = _memoriaPiezas.indexWhere((p) => p.id == piezaId);
+    if (idx == -1) {
+      await getTodasLasPiezas();
+      idx = _memoriaPiezas.indexWhere((p) => p.id == piezaId);
+    }
+    if (idx == -1) {
+      throw const CatalogoException('No se encontró la pieza seleccionada.');
+    }
+
+    final actual = _memoriaPiezas[idx];
+    final ahora = DateTime.now();
+    final actualizada = actual.copyWith(
+      existencia: nuevaExistencia,
+      precioUnitario: nuevoPrecioUnitario ?? actual.precioUnitario,
+      etapaActual: nuevaEtapa ?? actual.etapaActual,
+      nombre: (nombre != null && nombre.trim().isNotEmpty)
+          ? nombre.trim()
+          : actual.nombre,
+      descripcion:
+          descripcion != null ? descripcion.trim() : actual.descripcion,
+      categoria: (categoria != null && categoria.trim().isNotEmpty)
+          ? categoria.trim()
+          : actual.categoria,
+      updatedAt: ahora,
+    );
+
+    final payload = <String, dynamic>{
+      'existencia': actualizada.existencia,
+      'precio_unitario': actualizada.precioUnitario,
+      'etapa_actual': actualizada.etapaActual.codigo,
+      'nombre': actualizada.nombre,
+      'descripcion': actualizada.descripcion,
+      'categoria': actualizada.categoria,
+      'updated_at': ahora.toIso8601String(),
+    };
+
+    try {
+      final res = await _resolvedClient
+          .from(_tablaCatalogo)
+          .update(payload)
+          .eq('id', piezaId)
+          .select()
+          .maybeSingle();
+      if (res != null) {
+        final remota = PiezaCatalogo.fromJson(res);
+        _memoriaPiezas[idx] = remota;
+        return remota;
+      }
+    } catch (e) {
+      debugPrint(
+        '[SupabaseCatalogoRepository] Stock actualizado en memoria local: $e',
+      );
+    }
+
+    _memoriaPiezas[idx] = actualizada;
+    return actualizada;
+  }
+
+  @override
+  Future<PiezaCatalogo> crearPiezaCatalogo({
+    String? loteId,
+    required String loteCodigo,
+    required String nombre,
+    required String descripcion,
+    required String categoria,
+    required EtapaProduccion etapaActual,
+    required int existencia,
+    required double precioUnitario,
+  }) async {
+    if (nombre.trim().isEmpty) {
+      throw const CatalogoException('El nombre de la pieza es obligatorio.');
+    }
+    if (existencia < 0) {
+      throw const CatalogoException('La existencia no puede ser negativa.');
+    }
+    if (precioUnitario <= 0) {
+      throw const CatalogoException('El precio unitario debe ser mayor a cero.');
+    }
+
+    final ahora = DateTime.now();
+    final loteUuidValido =
+        (loteId != null && _uuidRegex.hasMatch(loteId.trim()))
+            ? loteId.trim()
+            : null;
+    final codigoLimpio =
+        loteCodigo.trim().isNotEmpty ? loteCodigo.trim() : 'LOTE-TIENDA';
+
+    final insertPayload = <String, dynamic>{
+      if (loteUuidValido != null) 'lote_id': loteUuidValido,
+      'lote_codigo': codigoLimpio,
+      'nombre': nombre.trim(),
+      'descripcion': descripcion.trim(),
+      'categoria':
+          categoria.trim().isNotEmpty ? categoria.trim() : 'Decoración',
+      'etapa_actual': etapaActual.codigo,
+      'existencia': existencia,
+      'precio_unitario': precioUnitario,
+      'activo': true,
+    };
+
+    try {
+      final res = await _resolvedClient
+          .from(_tablaCatalogo)
+          .insert(insertPayload)
+          .select()
+          .single();
+      final creada = PiezaCatalogo.fromJson(res);
+      _memoriaPiezas.insert(0, creada);
+      return creada;
+    } catch (e) {
+      debugPrint(
+        '[SupabaseCatalogoRepository] Pieza creada en memoria de respaldo: $e',
+      );
+      final local = PiezaCatalogo(
+        id: 'cat_${ahora.microsecondsSinceEpoch}',
+        loteId: loteId ?? '',
+        loteCodigo: codigoLimpio,
+        nombre: nombre.trim(),
+        descripcion: descripcion.trim(),
+        categoria:
+            categoria.trim().isNotEmpty ? categoria.trim() : 'Decoración',
+        etapaActual: etapaActual,
+        existencia: existencia,
+        precioUnitario: precioUnitario,
+        activo: true,
+        createdAt: ahora,
+        updatedAt: ahora,
+      );
+      _memoriaPiezas.insert(0, local);
+      return local;
+    }
+  }
+
+  @override
+  Future<PiezaCatalogo?> sincronizarLoteConCatalogo({
+    required String loteId,
+    required String loteCodigo,
+    required EtapaProduccion nuevaEtapa,
+    int? cantidadSugerida,
+    double? precioSugerido,
+    String? descripcion,
+  }) async {
+    await getTodasLasPiezas();
+
+    final codigoBase = loteCodigo.split('(').first.trim().toLowerCase();
+    final idx = _memoriaPiezas.indexWhere((p) {
+      if (loteId.isNotEmpty && p.loteId == loteId) return true;
+      final codPieza = p.loteCodigo.split('(').first.trim().toLowerCase();
+      return codigoBase.isNotEmpty && codPieza == codigoBase;
+    });
+
+    if (idx != -1) {
+      final existente = _memoriaPiezas[idx];
+      return actualizarStockYDatos(
+        piezaId: existente.id,
+        nuevaExistencia: existente.existencia > 0
+            ? existente.existencia
+            : (cantidadSugerida ?? existente.existencia),
+        nuevaEtapa: nuevaEtapa,
+      );
+    }
+
+    // Si el lote acaba de alcanzar la etapa "terminado" y aún no existía en el
+    // catálogo, se registra automáticamente para que aparezca listo en tienda.
+    if (nuevaEtapa == EtapaProduccion.terminado &&
+        (cantidadSugerida ?? 0) > 0) {
+      final nombreInferido = _extraerNombreComercial(loteCodigo);
+      final codigoCorto = loteCodigo.split('(').first.trim();
+      return crearPiezaCatalogo(
+        loteId: loteId,
+        loteCodigo: codigoCorto.isNotEmpty ? codigoCorto : loteCodigo,
+        nombre: nombreInferido,
+        descripcion: (descripcion != null && descripcion.trim().isNotEmpty)
+            ? descripcion.trim()
+            : 'Lote artesanal terminado en el horno del taller y listo para venta.',
+        categoria: _inferirCategoria(nombreInferido),
+        etapaActual: EtapaProduccion.terminado,
+        existencia: cantidadSugerida!,
+        precioUnitario:
+            (precioSugerido != null && precioSugerido > 0) ? precioSugerido : 450.0,
+      );
+    }
+
+    return null;
+  }
+
+  @override
+  VoidCallback suscribirCambiosCatalogo(VoidCallback onCambio) {
+    try {
+      final channel = _resolvedClient
+          .channel('realtime_catalogo_piezas_${DateTime.now().microsecondsSinceEpoch}')
+          .onPostgresChanges(
+            event: supa.PostgresChangeEvent.all,
+            schema: 'public',
+            table: _tablaCatalogo,
+            callback: (_) => onCambio(),
+          )
+          .subscribe();
+      return () {
+        try {
+          _resolvedClient.removeChannel(channel);
+        } catch (_) {}
+      };
+    } catch (_) {
+      return () {};
+    }
+  }
+
+  String _extraerNombreComercial(String loteCodigo) {
+    final inicio = loteCodigo.indexOf('(');
+    final fin = loteCodigo.lastIndexOf(')');
+    if (inicio != -1 && fin > inicio + 1) {
+      return loteCodigo.substring(inicio + 1, fin).trim();
+    }
+    return loteCodigo.trim();
+  }
+
+  String _inferirCategoria(String nombre) {
+    final norm = nombre.toLowerCase();
+    if (norm.contains('vajilla')) return 'Vajillas';
+    if (norm.contains('taza')) return 'Tazas y Mesa';
+    if (norm.contains('azulejo') || norm.contains('mural')) {
+      return 'Murales y Azulejos';
+    }
+    if (norm.contains('platon') || norm.contains('platón')) {
+      return 'Mesa y Cocina';
+    }
+    return 'Decoración';
+  }
+}

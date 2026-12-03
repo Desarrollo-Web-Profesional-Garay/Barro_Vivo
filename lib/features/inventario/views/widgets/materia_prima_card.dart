@@ -69,18 +69,20 @@ class MateriaPrimaCard extends StatelessWidget {
                     color: colorAlertaRojo,
                   ),
                   const SizedBox(width: 6),
-                  const Text(
-                    'ALERTA: STOCK MÍNIMO ALCANZADO',
-                    style: TextStyle(
-                      color: colorAlertaRojo,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.4,
+                  const Expanded(
+                    child: Text(
+                      'ALERTA: STOCK MÍNIMO ALCANZADO',
+                      style: TextStyle(
+                        color: colorAlertaRojo,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.3,
+                      ),
                     ),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: 6),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
                       color: colorAlertaRojo,
                       borderRadius: BorderRadius.circular(6),
@@ -89,7 +91,7 @@ class MateriaPrimaCard extends StatelessWidget {
                       'Faltan ${_formatearNumero(materiaPrima.deficitStock)} ${materiaPrima.unidad.codigo}',
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 10,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.w700,
                       ),
                     ),

@@ -208,11 +208,13 @@ class LoteFinancieroCard extends StatelessWidget {
                     children: [
                       Icon(iconoRentabilidad, size: 14, color: colorRentabilidad),
                       const SizedBox(width: 5),
-                      Text(
-                        '${rentabilidad.etiqueta}: Margen ${FinanzasUIHelpers.formatPorcentaje(analisis.margenUtilidadPorcentaje)}',
-                        style: textTheme.labelSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: colorRentabilidad,
+                      Flexible(
+                        child: Text(
+                          '${rentabilidad.etiqueta}: Margen ${FinanzasUIHelpers.formatPorcentaje(analisis.margenUtilidadPorcentaje)}',
+                          style: textTheme.labelSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: colorRentabilidad,
+                          ),
                         ),
                       ),
                     ],

@@ -38,9 +38,10 @@ dependencies:
   # Backend como servicio (BaaS)
   supabase_flutter: ^2.9.1
 
-  # Íconos por defecto
+  # Íconos por defecto y persistencia local de carrito por sesión
   cupertino_icons: ^1.0.8
   image_picker: ^1.2.4
+  shared_preferences: ^2.3.0
 
 dev_dependencies:
   flutter_test:

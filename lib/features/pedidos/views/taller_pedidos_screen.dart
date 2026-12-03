@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../theme/app_theme.dart';
+import '../../produccion/viewmodels/produccion_viewmodel.dart';
+import '../../produccion/views/widgets/nuevo_lote_sheet.dart';
 import '../models/estado_pedido.dart';
 import '../viewmodels/pedidos_viewmodel.dart';
 import 'widgets/pedido_card.dart';
@@ -25,15 +27,32 @@ class _TallerPedidosScreenState extends State<TallerPedidosScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final pedidosVM = context.read<PedidosViewModel>();
-      if (pedidosVM.status == PedidosStatus.initial) {
-        pedidosVM.cargarPedidos();
+      pedidosVM.cargarPedidos(silencioso: pedidosVM.isLoaded);
+      final prodVM = context.read<ProduccionViewModel?>();
+      if (prodVM != null && prodVM.status == ProduccionStatus.initial) {
+        prodVM.cargarLotes();
       }
     });
+  }
+
+  String? _buscarEtapaHorno(ProduccionViewModel? prodVM, String folio) {
+    if (prodVM == null) return null;
+    final norm = folio.toLowerCase();
+    for (final lote in prodVM.lotes) {
+      final coincideCodigo = lote.codigo.toLowerCase().contains(norm);
+      final coincideDesc =
+          lote.descripcion?.toLowerCase().contains(norm) ?? false;
+      if (coincideCodigo || coincideDesc) {
+        return lote.etapaActual.titulo;
+      }
+    }
+    return null;
   }
 
   @override
   Widget build(BuildContext context) {
     final pedidosVM = context.watch<PedidosViewModel>();
+    final prodVM = context.watch<ProduccionViewModel?>();
     final pedidos = pedidosVM.pedidosFiltrados;
     final textTheme = Theme.of(context).textTheme;
 
@@ -45,13 +64,21 @@ class _TallerPedidosScreenState extends State<TallerPedidosScreen> {
           IconButton(
             tooltip: 'Actualizar bandeja',
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            onPressed: () => pedidosVM.cargarPedidos(),
+            onPressed: () {
+              pedidosVM.cargarPedidos();
+              prodVM?.cargarLotes();
+            },
             icon: const Icon(Icons.refresh_rounded),
           ),
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () => pedidosVM.cargarPedidos(),
+        onRefresh: () async {
+          await pedidosVM.cargarPedidos();
+          if (prodVM != null) {
+            await prodVM.cargarLotes();
+          }
+        },
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -142,6 +169,13 @@ class _TallerPedidosScreenState extends State<TallerPedidosScreen> {
                   pedido: pedido,
                   esVistaTaller: true,
                   isProcessing: pedidosVM.isProcessing,
+                  etapaHornoVinculada: _buscarEtapaHorno(prodVM, pedido.folio),
+                  onEnviarAHorno: prodVM != null
+                      ? () => NuevoLoteSheet.show(
+                            context,
+                            pedidoPreseleccionado: pedido,
+                          )
+                      : null,
                   onAvanzarEstado: () async {
                     final siguiente = pedido.siguienteEstado;
                     final ok = await pedidosVM.avanzarEstadoPedido(pedido.id);

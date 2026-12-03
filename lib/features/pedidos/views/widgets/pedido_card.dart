@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../theme/app_theme.dart';
+import '../../models/estado_pedido.dart';
 import '../../models/pedido.dart';
 import 'pedido_timeline.dart';
 import 'pedidos_ui_helpers.dart';
@@ -15,12 +16,16 @@ class PedidoCard extends StatelessWidget {
     required this.pedido,
     this.esVistaTaller = false,
     this.onAvanzarEstado,
+    this.etapaHornoVinculada,
+    this.onEnviarAHorno,
     this.isProcessing = false,
   });
 
   final Pedido pedido;
   final bool esVistaTaller;
   final VoidCallback? onAvanzarEstado;
+  final String? etapaHornoVinculada;
+  final VoidCallback? onEnviarAHorno;
   final bool isProcessing;
 
   @override
@@ -121,6 +126,15 @@ class PedidoCard extends StatelessWidget {
                         'Entrega: ${pedido.direccionEntrega}',
                         style: textTheme.labelSmall?.copyWith(color: Colors.black54),
                       ),
+                    if (pedido.notasCliente != null &&
+                        pedido.notasCliente!.isNotEmpty)
+                      Text(
+                        'Notas: ${pedido.notasCliente}',
+                        style: textTheme.labelSmall?.copyWith(
+                          color: AppColors.terracotta,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -195,6 +209,61 @@ class PedidoCard extends StatelessWidget {
 
             // Línea de tiempo completa (HU-09 Criterio 2)
             PedidoTimeline(pedido: pedido),
+
+            if (esVistaTaller && etapaHornoVinculada != null) ...[
+              const SizedBox(height: 14),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                decoration: BoxDecoration(
+                  color: AppColors.terracotta.withValues(alpha: 0.09),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: AppColors.terracotta.withValues(alpha: 0.35),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.local_fire_department_rounded,
+                      size: 18,
+                      color: AppColors.terracotta,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'En Producción y Horno · Etapa: $etapaHornoVinculada',
+                        style: textTheme.labelMedium?.copyWith(
+                          color: AppColors.terracotta,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ] else if (esVistaTaller &&
+                onEnviarAHorno != null &&
+                pedido.estadoActual != EstadoPedido.entregado &&
+                pedido.estadoActual != EstadoPedido.enviado) ...[
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                height: 46,
+                child: OutlinedButton.icon(
+                  onPressed: isProcessing ? null : onEnviarAHorno,
+                  icon: const Icon(
+                    Icons.local_fire_department_rounded,
+                    size: 18,
+                  ),
+                  label: const Text('Enviar a Producción y Horno'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.terracotta,
+                    side: const BorderSide(color: AppColors.terracotta),
+                  ),
+                ),
+              ),
+            ],
 
             if (esVistaTaller && siguiente != null && onAvanzarEstado != null) ...[
               const SizedBox(height: 16),

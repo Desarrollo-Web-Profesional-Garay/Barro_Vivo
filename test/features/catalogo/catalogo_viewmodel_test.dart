@@ -1,9 +1,11 @@
 // test/features/catalogo/catalogo_viewmodel_test.dart
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:barro_vivo/features/catalogo/models/pieza_catalogo.dart';
 import 'package:barro_vivo/features/catalogo/models/resumen_carrito.dart';
+import 'package:barro_vivo/features/catalogo/repositories/carrito_storage_repository.dart';
 import 'package:barro_vivo/features/catalogo/repositories/catalogo_repository.dart';
 import 'package:barro_vivo/features/catalogo/viewmodels/catalogo_viewmodel.dart';
 import 'package:barro_vivo/features/produccion/models/etapa_produccion.dart';
@@ -38,11 +40,98 @@ class _FakeCatalogoRepository implements CatalogoRepository {
     _piezas[idx] = actualizada;
     return actualizada;
   }
+
+  @override
+  Future<PiezaCatalogo> actualizarStockYDatos({
+    required String piezaId,
+    required int nuevaExistencia,
+    double? nuevoPrecioUnitario,
+    EtapaProduccion? nuevaEtapa,
+    String? nombre,
+    String? descripcion,
+    String? categoria,
+  }) async {
+    final idx = _piezas.indexWhere((p) => p.id == piezaId);
+    final actual = _piezas[idx];
+    final actualizada = actual.copyWith(
+      existencia: nuevaExistencia,
+      precioUnitario: nuevoPrecioUnitario ?? actual.precioUnitario,
+      etapaActual: nuevaEtapa ?? actual.etapaActual,
+      nombre: nombre ?? actual.nombre,
+      descripcion: descripcion ?? actual.descripcion,
+      categoria: categoria ?? actual.categoria,
+    );
+    _piezas[idx] = actualizada;
+    return actualizada;
+  }
+
+  @override
+  Future<PiezaCatalogo> crearPiezaCatalogo({
+    String? loteId,
+    required String loteCodigo,
+    required String nombre,
+    required String descripcion,
+    required String categoria,
+    required EtapaProduccion etapaActual,
+    required int existencia,
+    required double precioUnitario,
+  }) async {
+    final nueva = PiezaCatalogo(
+      id: 'nueva_${_piezas.length + 1}',
+      loteId: loteId ?? '',
+      loteCodigo: loteCodigo,
+      nombre: nombre,
+      descripcion: descripcion,
+      categoria: categoria,
+      etapaActual: etapaActual,
+      existencia: existencia,
+      precioUnitario: precioUnitario,
+    );
+    _piezas.insert(0, nueva);
+    return nueva;
+  }
+
+  @override
+  Future<PiezaCatalogo?> sincronizarLoteConCatalogo({
+    required String loteId,
+    required String loteCodigo,
+    required EtapaProduccion nuevaEtapa,
+    int? cantidadSugerida,
+    double? precioSugerido,
+    String? descripcion,
+  }) async {
+    final idx = _piezas.indexWhere((p) => p.loteId == loteId);
+    if (idx != -1) {
+      return actualizarStockYDatos(
+        piezaId: _piezas[idx].id,
+        nuevaExistencia: _piezas[idx].existencia,
+        nuevaEtapa: nuevaEtapa,
+      );
+    }
+    if (nuevaEtapa == EtapaProduccion.terminado &&
+        (cantidadSugerida ?? 0) > 0) {
+      return crearPiezaCatalogo(
+        loteId: loteId,
+        loteCodigo: loteCodigo,
+        nombre: loteCodigo,
+        descripcion: descripcion ?? '',
+        categoria: 'Decoración',
+        etapaActual: nuevaEtapa,
+        existencia: cantidadSugerida!,
+        precioUnitario: precioSugerido ?? 450.0,
+      );
+    }
+    return null;
+  }
+
+  @override
+  VoidCallback suscribirCambiosCatalogo(VoidCallback onCambio) => () {};
 }
 
 void main() {
   late List<PiezaCatalogo> semilla;
   late _FakeCatalogoRepository repository;
+  late InMemoryCarritoStorageRepository storage;
   late CatalogoViewModel viewModel;
 
   setUp(() {
@@ -105,7 +194,11 @@ void main() {
     ];
 
     repository = _FakeCatalogoRepository(semilla);
-    viewModel = CatalogoViewModel(catalogoRepository: repository);
+    storage = InMemoryCarritoStorageRepository();
+    viewModel = CatalogoViewModel(
+      catalogoRepository: repository,
+      carritoStorage: storage,
+    );
   });
 
   group('HU-08 Criterio 1: Regla de negocio crítica del catálogo', () {
@@ -161,7 +254,6 @@ void main() {
       final vajilla = semilla[0]; // $1,200
       final tibor = semilla[1]; // $800
 
-      // 1 x $1,200 = $1,200 (< $1,500 => aplica envío $150 => total $1,350)
       viewModel.agregarAlCarrito(vajilla);
       ResumenCarrito resumen = viewModel.resumenCarrito;
       expect(resumen.totalPartidas, equals(1));
@@ -171,7 +263,6 @@ void main() {
       expect(resumen.totalAPagar, equals(1350.0));
       expect(resumen.tieneEnvioGratis, isFalse);
 
-      // + 1 x $800 => subtotal $2,000 (>= $1,500 => envío gratis => total $2,000)
       viewModel.agregarAlCarrito(tibor);
       resumen = viewModel.resumenCarrito;
       expect(resumen.totalPartidas, equals(2));
@@ -181,7 +272,6 @@ void main() {
       expect(resumen.totalAPagar, equals(2000.0));
       expect(resumen.tieneEnvioGratis, isTrue);
 
-      // Decrementar vajilla (se elimina) => queda 1 tibor ($800 + $150 = $950)
       viewModel.decrementarCantidad('p1');
       resumen = viewModel.resumenCarrito;
       expect(resumen.totalPartidas, equals(1));
@@ -190,5 +280,54 @@ void main() {
       expect(resumen.totalAPagar, equals(950.0));
     });
   });
-}
 
+  group('Persistencia de carrito y aislamiento entre sesiones de usuarios', () {
+    test('Conserva el carrito al cerrar y reabrir la app, pero inicia vacío en usuarios nuevos', () async {
+      await viewModel.cargarCatalogo();
+      await viewModel.sincronizarUsuarioActivo('user_cliente_1');
+
+      viewModel.agregarAlCarrito(semilla[0], cantidad: 2);
+      expect(viewModel.cantidadTotalEnCarrito, equals(2));
+
+      // Simular cierre de sesión y registro de un usuario nuevo: debe iniciar vacío
+      await viewModel.sincronizarUsuarioActivo(null);
+      expect(viewModel.carritoVacio, isTrue);
+
+      await viewModel.sincronizarUsuarioActivo('user_nuevo_recien_creado');
+      expect(viewModel.carritoVacio, isTrue);
+      expect(viewModel.cantidadTotalEnCarrito, equals(0));
+
+      // Simular cierre total y reapertura de la app con sesión de user_cliente_1
+      final nuevoViewModelTrasReinicio = CatalogoViewModel(
+        catalogoRepository: repository,
+        carritoStorage: storage,
+      );
+      await nuevoViewModelTrasReinicio.cargarCatalogo();
+      await nuevoViewModelTrasReinicio.sincronizarUsuarioActivo('user_cliente_1');
+
+      expect(nuevoViewModelTrasReinicio.cantidadTotalEnCarrito, equals(2));
+      expect(nuevoViewModelTrasReinicio.cantidadEnCarrito('p1'), equals(2));
+      nuevoViewModelTrasReinicio.dispose();
+    });
+  });
+
+  group('Gestión de stock desde el Taller y publicación automática', () {
+    test('Agregar stock a pieza agotada la publica al cliente y avanzar lote a terminado la habilita', () async {
+      await viewModel.cargarCatalogo();
+      expect(viewModel.piezasPublicadas.map((p) => p.id), isNot(contains('p5')));
+
+      // El taller repone +4 unidades a Florero Agotado (p5)
+      final ok = await viewModel.ajustarStockRapido(piezaId: 'p5', delta: 4);
+      expect(ok, isTrue);
+      expect(viewModel.piezasPublicadas.map((p) => p.id), contains('p5'));
+
+      // Avanzar lote l3 (Juego en Decorado) a etapa terminado lo publica automáticamente
+      await viewModel.sincronizarLoteConTienda(
+        loteId: 'l3',
+        loteCodigo: 'LOTE-003',
+        nuevaEtapa: EtapaProduccion.terminado,
+      );
+      expect(viewModel.piezasPublicadas.map((p) => p.id), contains('p3'));
+    });
+  });
+}

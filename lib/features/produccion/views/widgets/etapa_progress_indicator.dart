@@ -68,8 +68,8 @@ class EtapaProgressIndicator extends StatelessWidget {
           child = Text(
             '${etapa.orden}',
             style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
               color: Colors.grey.shade600,
             ),
           );
@@ -82,8 +82,8 @@ class EtapaProgressIndicator extends StatelessWidget {
             children: [
               AnimatedContainer(
                 duration: const Duration(milliseconds: 250),
-                width: esActual ? 26 : 22,
-                height: esActual ? 26 : 22,
+                width: esActual ? 28 : 24,
+                height: esActual ? 28 : 24,
                 decoration: BoxDecoration(
                   color: dotColor,
                   shape: BoxShape.circle,
@@ -108,11 +108,11 @@ class EtapaProgressIndicator extends StatelessWidget {
               Text(
                 _abreviatura(etapa),
                 style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: esActual ? FontWeight.w700 : FontWeight.w500,
+                  fontSize: 11.5,
+                  fontWeight: esActual ? FontWeight.w700 : FontWeight.w600,
                   color: esActual
                       ? etapa.color
-                      : (estaCompletada ? Colors.black87 : Colors.grey.shade500),
+                      : (estaCompletada ? Colors.black87 : Colors.grey.shade600),
                 ),
               ),
             ],

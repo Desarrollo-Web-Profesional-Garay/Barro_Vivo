@@ -27,9 +27,10 @@ class _MisPedidosScreenState extends State<MisPedidosScreen> {
       if (!mounted) return;
       final pedidosVM = context.read<PedidosViewModel>();
       final email = context.read<AuthViewModel>().currentUser?.email;
-      if (pedidosVM.status == PedidosStatus.initial) {
-        pedidosVM.cargarPedidos(clienteEmail: email);
-      }
+      pedidosVM.cargarPedidos(
+        clienteEmail: email,
+        silencioso: pedidosVM.isLoaded,
+      );
     });
   }
 

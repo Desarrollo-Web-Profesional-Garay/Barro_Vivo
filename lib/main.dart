@@ -18,6 +18,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import 'features/catalogo/repositories/carrito_storage_repository.dart';
 import 'features/catalogo/repositories/catalogo_repository.dart';
 import 'features/catalogo/viewmodels/catalogo_viewmodel.dart';
 import 'features/pedidos/repositories/pedidos_repository.dart';
@@ -53,6 +54,8 @@ Future<void> main() async {
   final MermasRepository mermasRepository = SupabaseMermasRepository();
   final FinanzasRepository finanzasRepository = SupabaseFinanzasRepository();
   final CatalogoRepository catalogoRepository = SupabaseCatalogoRepository();
+  final CarritoStorageRepository carritoStorageRepository =
+      SharedPreferencesCarritoStorageRepository();
   final PedidosRepository pedidosRepository = SupabasePedidosRepository();
 
   // ── 3. Levantar la aplicación ──────────────────────────────────────────
@@ -64,6 +67,7 @@ Future<void> main() async {
       mermasRepository: mermasRepository,
       finanzasRepository: finanzasRepository,
       catalogoRepository: catalogoRepository,
+      carritoStorageRepository: carritoStorageRepository,
       pedidosRepository: pedidosRepository,
     ),
   );
@@ -82,6 +86,7 @@ class BarroVivoApp extends StatefulWidget {
     this.mermasRepository,
     this.finanzasRepository,
     this.catalogoRepository,
+    this.carritoStorageRepository,
     this.pedidosRepository,
   });
 
@@ -103,6 +108,9 @@ class BarroVivoApp extends StatefulWidget {
   /// Repositorio comercial de catálogo inyectado desde [main] o pruebas (HU-08).
   final CatalogoRepository? catalogoRepository;
 
+  /// Almacenamiento local del carrito aislado por sesión de usuario.
+  final CarritoStorageRepository? carritoStorageRepository;
+
   /// Repositorio de pedidos y folios inyectado desde [main] o pruebas (HU-09).
   final PedidosRepository? pedidosRepository;
 
@@ -120,6 +128,7 @@ class _BarroVivoAppState extends State<BarroVivoApp> {
   late final FinanzasViewModel _finanzasViewModel;
   late final CatalogoViewModel _catalogoViewModel;
   late final PedidosViewModel _pedidosViewModel;
+  String? _ultimoUserIdSincronizado;
 
   @override
   void initState() {
@@ -139,14 +148,28 @@ class _BarroVivoAppState extends State<BarroVivoApp> {
     );
     _catalogoViewModel = CatalogoViewModel(
       catalogoRepository: widget.catalogoRepository ?? SupabaseCatalogoRepository(),
+      carritoStorage:
+          widget.carritoStorageRepository ?? InMemoryCarritoStorageRepository(),
     );
     _pedidosViewModel = PedidosViewModel(
       pedidosRepository: widget.pedidosRepository ?? SupabasePedidosRepository(),
     );
+
+    _authViewModel.addListener(_sincronizarEstadoPorUsuario);
+  }
+
+  void _sincronizarEstadoPorUsuario() {
+    final nuevoUserId = _authViewModel.currentUser?.id;
+    if (nuevoUserId == _ultimoUserIdSincronizado) return;
+
+    _ultimoUserIdSincronizado = nuevoUserId;
+    _catalogoViewModel.sincronizarUsuarioActivo(nuevoUserId);
+    _pedidosViewModel.reiniciarSesion();
   }
 
   @override
   void dispose() {
+    _authViewModel.removeListener(_sincronizarEstadoPorUsuario);
     _authViewModel.dispose();
     _inventarioViewModel.dispose();
     _produccionViewModel.dispose();

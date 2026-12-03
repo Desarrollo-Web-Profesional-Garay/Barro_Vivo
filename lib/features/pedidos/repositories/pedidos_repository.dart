@@ -39,6 +39,9 @@ abstract class PedidosRepository {
 
   /// Último número consecutivo asignado.
   int get ultimoConsecutivo;
+
+  /// Suscribe un callback a cambios remotos en `pedidos` / `pedidos_historial_estados`.
+  VoidCallback suscribirCambiosPedidos(VoidCallback onCambio) => () {};
 }
 
 /// Implementación concreta contra Supabase con respaldo en memoria local.
@@ -220,6 +223,9 @@ class SupabasePedidosRepository implements PedidosRepository {
         }
         return remotos;
       }
+      if (clienteEmail != null && clienteEmail.trim().isNotEmpty) {
+        return remotos;
+      }
     } catch (e) {
       debugPrint(
         '[SupabasePedidosRepository] Usando memoria de respaldo al consultar pedidos: $e',
@@ -251,6 +257,24 @@ class SupabasePedidosRepository implements PedidosRepository {
     }
 
     final ahora = DateTime.now();
+
+    // Sincronizar con el máximo consecutivo global en Supabase para evitar
+    // colisiones de folio entre distintos clientes o sesiones.
+    try {
+      final ultimoRes = await _resolvedClient
+          .from(_tablaPedidos)
+          .select('numero_consecutivo')
+          .order('numero_consecutivo', ascending: false)
+          .limit(1)
+          .maybeSingle();
+      final maxRemoto = (ultimoRes?['numero_consecutivo'] as num?)?.toInt();
+      if (maxRemoto != null && maxRemoto > _consecutivoActual) {
+        _consecutivoActual = maxRemoto;
+      }
+    } catch (_) {
+      // Sin conexión o sin Supabase inicializado (tests): continúa con el contador local.
+    }
+
     final siguienteConsecutivo = _consecutivoActual + 1;
     _consecutivoActual = siguienteConsecutivo;
 
@@ -325,7 +349,11 @@ class SupabasePedidosRepository implements PedidosRepository {
     required String pedidoId,
     String? nota,
   }) async {
-    final idx = _memoriaPedidos.indexWhere((p) => p.id == pedidoId);
+    var idx = _memoriaPedidos.indexWhere((p) => p.id == pedidoId);
+    if (idx == -1) {
+      await getPedidos();
+      idx = _memoriaPedidos.indexWhere((p) => p.id == pedidoId);
+    }
     if (idx == -1) {
       throw PedidoException('No se encontró el pedido con ID "$pedidoId".');
     }
@@ -369,6 +397,34 @@ class SupabasePedidosRepository implements PedidosRepository {
     _memoriaPedidos.sort(
       (a, b) => b.numeroConsecutivo.compareTo(a.numeroConsecutivo),
     );
+  }
+
+  @override
+  VoidCallback suscribirCambiosPedidos(VoidCallback onCambio) {
+    try {
+      final channel = _resolvedClient
+          .channel('realtime_pedidos_${DateTime.now().microsecondsSinceEpoch}')
+          .onPostgresChanges(
+            event: supa.PostgresChangeEvent.all,
+            schema: 'public',
+            table: _tablaPedidos,
+            callback: (_) => onCambio(),
+          )
+          .onPostgresChanges(
+            event: supa.PostgresChangeEvent.all,
+            schema: 'public',
+            table: _tablaHistorial,
+            callback: (_) => onCambio(),
+          )
+          .subscribe();
+      return () {
+        try {
+          _resolvedClient.removeChannel(channel);
+        } catch (_) {}
+      };
+    } catch (_) {
+      return () {};
+    }
   }
 }
 

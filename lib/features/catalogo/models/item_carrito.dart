@@ -29,6 +29,20 @@ class ItemCarrito {
   /// Existencia máxima disponible en taller para esta pieza.
   int get stockDisponible => pieza.existencia;
 
+  factory ItemCarrito.fromJson(Map<String, dynamic> json) {
+    return ItemCarrito(
+      pieza: PiezaCatalogo.fromJson(
+        (json['pieza'] as Map?)?.cast<String, dynamic>() ?? const {},
+      ),
+      cantidad: (json['cantidad'] as num?)?.toInt() ?? 1,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'pieza': pieza.toJson(includeId: true),
+        'cantidad': cantidad,
+      };
+
   ItemCarrito copyWith({
     PiezaCatalogo? pieza,
     int? cantidad,
