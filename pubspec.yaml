@@ -30,7 +30,7 @@ dependencies:
     sdk: flutter
 
   # Estado: gestión reactiva MVVM
-  provider: ^6.1.2
+  provider: ^6.1.6
 
   # Navegación: Navigator 2.0 con protección de rutas por rol
   go_router: ^14.8.1
